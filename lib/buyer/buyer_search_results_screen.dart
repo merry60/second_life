@@ -4,16 +4,28 @@ class BuyerSearchResultsScreen extends StatefulWidget {
   const BuyerSearchResultsScreen({super.key});
 
   @override
-  State<BuyerSearchResultsScreen> createState() => _BuyerSearchResultsScreenState();
+  State<BuyerSearchResultsScreen> createState() =>
+      _BuyerSearchResultsScreenState();
 }
 
 class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
-  final TextEditingController _searchController = TextEditingController(text: 'Vintage');
+  final TextEditingController _searchController = TextEditingController(
+    text: 'Vintage',
+  );
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _showFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => const _FilterSheet(),
+    );
   }
 
   @override
@@ -48,10 +60,7 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1.0),
-          child: Container(
-            color: const Color(0xFFEAEAEA),
-            height: 1.0,
-          ),
+          child: Container(color: const Color(0xFFEAEAEA), height: 1.0),
         ),
       ),
       body: Stack(
@@ -131,15 +140,16 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
                     const SizedBox(height: 4),
                     const Text(
                       'Showing results for "Vintage" in All Categories',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.black54,
-                      ),
+                      style: TextStyle(fontSize: 13, color: Colors.black54),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _buildFilterButton(Icons.tune, 'Filter'),
+                        _buildFilterButton(
+                          Icons.tune,
+                          'Filter',
+                          onTap: _showFilterSheet,
+                        ),
                         const SizedBox(width: 8),
                         _buildFilterButton(null, 'Sort: Newest'),
                       ],
@@ -153,7 +163,10 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
               Expanded(
                 child: GridView.count(
                   crossAxisCount: 2,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   mainAxisSpacing: 16,
                   crossAxisSpacing: 16,
                   childAspectRatio: 0.58,
@@ -166,31 +179,36 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
                       tag: 'VINTAGE',
                     ),
                     _buildProductCard(
-                      imagePath: 'assets/images/image copy 10.png', // Assuming jeans
+                      imagePath:
+                          'assets/images/image copy 10.png', // Assuming jeans
                       title: '80s Levi\'s 501',
                       price: '\$85.00',
                       size: 'W28 L30',
                     ),
                     _buildProductCard(
-                      imagePath: 'assets/images/image copy 16.png', // Assuming scarf
+                      imagePath:
+                          'assets/images/image copy 16.png', // Assuming scarf
                       title: 'Silk Heritage Scarf',
                       price: '\$45.00',
                       size: 'OS',
                     ),
                     _buildProductCard(
-                      imagePath: 'assets/images/image copy 12.png', // Assuming satchel
+                      imagePath:
+                          'assets/images/image copy 12.png', // Assuming satchel
                       title: 'Leather Satchel',
                       price: '\$110.00',
                       size: 'One Size',
                     ),
                     _buildProductCard(
-                      imagePath: 'assets/images/image copy 18.png', // Assuming sweater
+                      imagePath:
+                          'assets/images/image copy 18.png', // Assuming sweater
                       title: 'Oversized Knit Sweater',
                       price: '\$68.00',
                       size: 'Size L',
                     ),
                     _buildProductCard(
-                      imagePath: 'assets/images/image copy 17.png', // Assuming sneakers
+                      imagePath:
+                          'assets/images/image copy 17.png', // Assuming sneakers
                       title: 'Retro Canvas High-Tops',
                       price: '\$55.00',
                       size: 'Size 40',
@@ -225,11 +243,18 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
                     borderRadius: BorderRadius.circular(24),
                     onTap: () {},
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: const [
-                          Icon(Icons.swap_horiz, size: 18, color: Colors.black87),
+                          Icon(
+                            Icons.swap_horiz,
+                            size: 18,
+                            color: Colors.black87,
+                          ),
                           SizedBox(width: 8),
                           Text(
                             'Demo: Toggle State',
@@ -253,30 +278,38 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
     );
   }
 
-  Widget _buildFilterButton(IconData? icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEAEAEA)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: Colors.black87),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Colors.black87,
+  Widget _buildFilterButton(
+    IconData? icon,
+    String label, {
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEAEAEA)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: Colors.black87),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -309,7 +342,9 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
               children: [
                 Container(
                   decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
                     image: DecorationImage(
                       image: AssetImage(imagePath),
                       fit: BoxFit.cover,
@@ -325,7 +360,11 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
                       color: Colors.white.withOpacity(0.9),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.favorite_border, size: 16, color: Colors.black),
+                    child: const Icon(
+                      Icons.favorite_border,
+                      size: 16,
+                      color: Colors.black,
+                    ),
                   ),
                 ),
                 if (tag != null)
@@ -333,7 +372,10 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
                     bottom: 8,
                     left: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black,
                         borderRadius: BorderRadius.circular(4),
@@ -377,7 +419,9 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF8B6B43), // Brown color matching screenshot
+                        color: Color(
+                          0xFF8B6B43,
+                        ), // Brown color matching screenshot
                       ),
                     ),
                     Text(
@@ -401,9 +445,7 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFEAEAEA), width: 1),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFEAEAEA), width: 1)),
       ),
       child: SafeArea(
         child: Padding(
@@ -412,9 +454,20 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
-              _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search', isActive: true),
+              _buildNavItem(
+                1,
+                Icons.search_outlined,
+                Icons.search,
+                'Search',
+                isActive: true,
+              ),
               _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Saved'),
-              _buildNavItem(3, Icons.chat_bubble_outline, Icons.chat_bubble, 'Chats'),
+              _buildNavItem(
+                3,
+                Icons.chat_bubble_outline,
+                Icons.chat_bubble,
+                'Chats',
+              ),
               _buildNavItem(4, Icons.person_outline, Icons.person, 'Profile'),
             ],
           ),
@@ -423,13 +476,21 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData outlineIcon, IconData filledIcon, String label, {bool isActive = false}) {
+  Widget _buildNavItem(
+    int index,
+    IconData outlineIcon,
+    IconData filledIcon,
+    String label, {
+    bool isActive = false,
+  }) {
     return Container(
       padding: isActive
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
           : const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFFAEFE1) : Colors.transparent, // Peach background for active item
+        color: isActive
+            ? const Color(0xFFFAEFE1)
+            : Colors.transparent, // Peach background for active item
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -437,7 +498,8 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
         children: [
           Icon(
             isActive ? filledIcon : outlineIcon,
-            color: Colors.black, // Active and inactive icons are both black/dark grey
+            color: Colors
+                .black, // Active and inactive icons are both black/dark grey
             size: 24,
           ),
           const SizedBox(height: 4),
@@ -451,6 +513,318 @@ class _BuyerSearchResultsScreenState extends State<BuyerSearchResultsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Filters bottom sheet — UI only, matches the "Filters" modal screenshot.
+// ---------------------------------------------------------------------------
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet();
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  String _selectedCategory = 'Vintage';
+  String _selectedSize = 'S';
+  RangeValues _priceRange = const RangeValues(0, 200);
+
+  static const List<String> _categories = [
+    'Vintage',
+    'Streetwear',
+    'Designer',
+    'Bags',
+    'Shoes',
+  ];
+
+  static const List<String> _sizes = ['XS', 'S', 'M', 'L', 'XL'];
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.78,
+      minChildSize: 0.5,
+      maxChildSize: 0.92,
+      expand: false,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFFDFBF7),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              // Drag handle
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0DCD2),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Filters',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _selectedCategory = 'Vintage';
+                                _selectedSize = 'S';
+                                _priceRange = const RangeValues(0, 200);
+                              });
+                            },
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 0),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              'Reset All',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF8B6B43),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+
+                      // City
+                      const Text(
+                        'City',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFEAEAEA)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: const [
+                            Text(
+                              'Paris',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            Icon(
+                              Icons.keyboard_arrow_down,
+                              color: Colors.black54,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Category
+                      const Text(
+                        'Category',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: _categories.map((category) {
+                          final selected = category == _selectedCategory;
+                          return GestureDetector(
+                            onTap: () =>
+                                setState(() => _selectedCategory = category),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected ? Colors.black : Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: selected
+                                      ? Colors.black
+                                      : const Color(0xFFEAEAEA),
+                                ),
+                              ),
+                              child: Text(
+                                category,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: selected
+                                      ? Colors.white
+                                      : Colors.black87,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Size
+                      const Text(
+                        'Size',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: _sizes.map((size) {
+                          final selected = size == _selectedSize;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: GestureDetector(
+                              onTap: () => setState(() => _selectedSize = size),
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: selected ? Colors.black : Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: selected
+                                        ? Colors.black
+                                        : const Color(0xFFEAEAEA),
+                                  ),
+                                ),
+                                child: Text(
+                                  size,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: selected
+                                        ? Colors.white
+                                        : Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Price Range
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Price Range',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          Text(
+                            '${_priceRange.start.round()}€ - ${_priceRange.end.round()}€',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF8B6B43),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          activeTrackColor: const Color(0xFF8B6B43),
+                          inactiveTrackColor: const Color(0xFFEAEAEA),
+                          thumbColor: const Color(0xFF8B6B43),
+                          overlayColor: const Color(0x228B6B43),
+                          rangeThumbShape: const RoundRangeSliderThumbShape(
+                            enabledThumbRadius: 9,
+                          ),
+                          trackHeight: 3,
+                        ),
+                        child: RangeSlider(
+                          values: _priceRange,
+                          min: 0,
+                          max: 200,
+                          onChanged: (values) =>
+                              setState(() => _priceRange = values),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Apply Filters button
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFDFBF7),
+                  border: Border(top: BorderSide(color: Color(0xFFEAEAEA))),
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.black,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      'Apply Filters',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

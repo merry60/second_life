@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:second_life/buyer/buyer_search_results_screen.dart';
 
 import 'splash_screen.dart';
 import 'onboarding_screen.dart';
@@ -27,7 +28,7 @@ class MyApp extends StatelessWidget {
         textTheme: GoogleFonts.dmSansTextTheme(),
         scaffoldBackgroundColor: const Color(0xFFF9F9F9),
       ),
-      initialRoute: '/splash',
+      home: const BuyerSearchResultsScreen(),
       routes: {
         '/splash': (context) => const SplashScreen(),
         '/onboarding': (context) => const OnboardingScreen(),
