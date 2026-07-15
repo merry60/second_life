@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart';
-import 'profile_setup_screen.dart';
-import 'google_signin_loading_screen.dart';
+import '../routes/app_routes.dart';
+import '../themes/app_theme.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -56,13 +55,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Color _strengthColor() {
     switch (_passwordStrength) {
       case 1:
-        return const Color(0xFFE53935);
+        return AppColors.error;
       case 2:
-        return const Color(0xFFE53935);
+        return AppColors.error;
       case 3:
-        return const Color(0xFFC9A96E);
+        return AppColors.primary;
       case 4:
-        return const Color(0xFF4CAF50);
+        return AppColors.success;
       default:
         return Colors.transparent;
     }
@@ -71,7 +70,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void _onSignUp() {
     // TODO: Implement sign up logic
     // Navigate to profile setup on success
-    Navigator.of(context).pushNamed('/profile_setup');
+    Navigator.of(context).pushNamed(AppRoutes.profileSetup);
   }
 
   @override
@@ -85,10 +84,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EBE1),
+      backgroundColor: AppColors.scaffoldWarm,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28.0),
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingXL),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -101,31 +100,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   width: 130,
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSizes.paddingXL),
 
               // Title
-              const Text(
+              Text(
                 'Create your account',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A1A1A),
-                  fontFamily: 'serif',
-                ),
+                style: AppTextStyles.heading1.copyWith(fontFamily: 'serif'),
               ),
-              const SizedBox(height: 8),
-              const Text(
+              const SizedBox(height: AppSizes.paddingSM),
+              Text(
                 'Join our community of fashion lovers',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF8A8A8A),
-                ),
+                style: AppTextStyles.bodyMuted,
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSizes.paddingXXL),
 
               // Full Name field
               _buildLabel('Full Name'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _nameController,
                 hintText: 'Username',
@@ -135,7 +126,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
               // Email field
               _buildLabel('Email Address'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _emailController,
                 hintText: 'xyz@gmail.com',
@@ -148,10 +139,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _emailError!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFFE53935),
-                    ),
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.error),
                   ),
                 ),
               ],
@@ -159,7 +148,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
               // Password field
               _buildLabel('Password'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _passwordController,
                 hintText: '••••••',
@@ -170,8 +159,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     _obscurePassword
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: const Color(0xFF8A8A8A),
-                    size: 22,
+                    color: AppColors.textMuted,
+                    size: AppSizes.iconMD,
                   ),
                   onPressed: () {
                     setState(() {
@@ -180,7 +169,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.paddingSM),
 
               // Password strength indicator
               if (_passwordController.text.isNotEmpty) ...[
@@ -194,8 +183,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         decoration: BoxDecoration(
                           color: index < _passwordStrength
                               ? _strengthColor()
-                              : const Color(0xFFD5CBBF),
-                          borderRadius: BorderRadius.circular(2),
+                              : AppColors.borderMedium,
+                          borderRadius:
+                              BorderRadius.circular(2),
                         ),
                       ),
                     );
@@ -206,64 +196,36 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _strengthLabel(),
-                    style: TextStyle(
-                      fontSize: 13,
+                    style: AppTextStyles.bodySmall.copyWith(
                       color: _strengthColor(),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
               ],
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSizes.paddingXL),
 
-              // Sign Up button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _onSignUp,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFC9A96E),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    'Sign Up',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+              // Sign Up button — inherits theme styling
+              ElevatedButton(
+                onPressed: _onSignUp,
+                child: const Text('Sign Up'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSizes.paddingMD),
 
               // Already have an account
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     'Already have an account? ',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF8A8A8A),
-                    ),
+                    style: AppTextStyles.bodyMuted,
                   ),
                   GestureDetector(
                     onTap: () {
-                      Navigator.of(context).pushReplacementNamed('/login');
+                      Navigator.of(context)
+                          .pushReplacementNamed(AppRoutes.login);
                     },
-                    child: const Text(
-                      'Log in',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFFC9A96E),
-                      ),
-                    ),
+                    child: Text('Log in', style: AppTextStyles.linkText),
                   ),
                 ],
               ),
@@ -271,7 +233,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
               // Divider with "or continue with"
               _buildDividerWithText('or continue with'),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSizes.paddingMD),
 
               // Google button
               _buildGoogleButton(),
@@ -286,14 +248,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget _buildLabel(String text) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF2D2D2D),
-        ),
-      ),
+      child: Text(text, style: AppTextStyles.label),
     );
   }
 
@@ -307,26 +262,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F5F0),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8E0D5), width: 1),
+        color: AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+        border: Border.all(color: AppColors.borderLight, width: 1),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
         obscureText: obscureText,
-        style: const TextStyle(
-          fontSize: 15,
-          color: Color(0xFF2D2D2D),
-        ),
+        style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle: const TextStyle(
-            fontSize: 15,
-            color: Color(0xFFB5ADA3),
-          ),
+          hintStyle:
+              const TextStyle(fontSize: 15, color: AppColors.textHint),
           prefixIcon: prefixIcon != null
-              ? Icon(prefixIcon, color: const Color(0xFF8A8A8A), size: 22)
+              ? Icon(prefixIcon, color: AppColors.textMuted, size: AppSizes.iconMD)
               : null,
           suffixIcon: suffixIcon,
           border: InputBorder.none,
@@ -343,20 +293,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return Row(
       children: [
         const Expanded(
-          child: Divider(color: Color(0xFFD5CBBF), thickness: 1),
+          child: Divider(color: AppColors.borderMedium, thickness: 1),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFF8A8A8A),
-            ),
-          ),
+          child: Text(text, style: AppTextStyles.bodySmall),
         ),
         const Expanded(
-          child: Divider(color: Color(0xFFD5CBBF), thickness: 1),
+          child: Divider(color: AppColors.borderMedium, thickness: 1),
         ),
       ],
     );
@@ -368,16 +312,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
       height: 50,
       child: OutlinedButton(
         onPressed: () {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-                builder: (_) => const GoogleSignInLoadingScreen()),
-          );
+          Navigator.of(context)
+              .pushReplacementNamed(AppRoutes.googleSignIn);
         },
         style: OutlinedButton.styleFrom(
-          backgroundColor: const Color(0xFFF9F5F0),
-          side: const BorderSide(color: Color(0xFFE8E0D5)),
+          backgroundColor: AppColors.surfaceLight,
+          side: const BorderSide(color: AppColors.borderLight),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppSizes.radiusLG),
           ),
         ),
         child: Row(
@@ -385,17 +327,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
           children: [
             Image.asset(
               'assets/images/image copy 9.png',
-              height: 24,
+              height: AppSizes.iconLG,
             ),
             const SizedBox(width: 10),
-            const Text(
-              'Google',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF2D2D2D),
-              ),
-            ),
+            Text('Google',
+                style: AppTextStyles.bodyLarge.copyWith(
+                  fontWeight: FontWeight.w600,
+                )),
           ],
         ),
       ),

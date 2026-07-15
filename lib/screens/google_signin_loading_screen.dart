@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'profile_setup_screen.dart';
+import '../routes/app_routes.dart';
+import '../themes/app_theme.dart';
 
 class GoogleSignInLoadingScreen extends StatefulWidget {
   const GoogleSignInLoadingScreen({super.key});
@@ -24,9 +25,7 @@ class _GoogleSignInLoadingScreenState extends State<GoogleSignInLoadingScreen>
     // Navigate to profile setup after loading
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed(AppRoutes.profileSetup);
       }
     });
   }
@@ -40,7 +39,7 @@ class _GoogleSignInLoadingScreenState extends State<GoogleSignInLoadingScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EBE1),
+      backgroundColor: AppColors.scaffoldWarm,
       body: SafeArea(
         child: Column(
           children: [

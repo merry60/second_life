@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'signup_screen.dart';
-import 'welcome_back_screen.dart';
-import 'forgot_password_screen.dart';
-import 'google_signin_loading_screen.dart';
+import '../routes/app_routes.dart';
+import '../themes/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -19,9 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _errorMessage;
 
   void _onLogin() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const WelcomeBackScreen()),
-    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.welcomeBack);
   }
 
   @override
@@ -34,10 +30,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EBE1),
+      backgroundColor: AppColors.scaffoldWarm,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 28.0),
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingXL),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -45,30 +41,25 @@ class _LoginScreenState extends State<LoginScreen> {
               Center(
                 child: Image.asset('assets/images/logo.png', width: 130),
               ),
-              const SizedBox(height: 32),
-              const Align(
+              const SizedBox(height: AppSizes.paddingXXL),
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Welcome back',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A1A1A),
-                    fontFamily: 'serif',
-                  ),
+                  style: AppTextStyles.heading1.copyWith(fontFamily: 'serif'),
                 ),
               ),
               const SizedBox(height: 6),
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Log in continue',
-                  style: TextStyle(fontSize: 14, color: Color(0xFF8A8A8A)),
+                  style: AppTextStyles.bodyMuted,
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSizes.paddingXXL),
               _buildLabel('Email Address'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _emailController,
                 hintText: 'xyz@gmail.com',
@@ -77,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 20),
               _buildLabel('Password'),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _passwordController,
                 hintText: '••••••',
@@ -87,8 +78,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     _obscurePassword
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: const Color(0xFF8A8A8A),
-                    size: 22,
+                    color: AppColors.textMuted,
+                    size: AppSizes.iconMD,
                   ),
                   onPressed: () {
                     setState(() => _obscurePassword = !_obscurePassword);
@@ -108,55 +99,39 @@ class _LoginScreenState extends State<LoginScreen> {
                           value: _rememberMe,
                           onChanged: (val) =>
                               setState(() => _rememberMe = val ?? false),
-                          activeColor: const Color(0xFFC9A96E),
+                          activeColor: AppColors.primary,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius:
+                                BorderRadius.circular(AppSizes.radiusXS),
                           ),
                           side: const BorderSide(
-                              color: Color(0xFFD5CBBF), width: 1.5),
+                              color: AppColors.borderMedium, width: 1.5),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const Text('Remember me',
-                          style: TextStyle(
-                              fontSize: 13, color: Color(0xFF6B6B6B))),
+                      const SizedBox(width: AppSizes.paddingSM),
+                      Text('Remember me', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSubtle)),
                     ],
                   ),
                   GestureDetector(
                     onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                            builder: (_) => const ForgotPasswordScreen()),
-                      );
+                      Navigator.of(context)
+                          .pushNamed(AppRoutes.forgotPassword);
                     },
-                    child: const Text(
+                    child: Text(
                       'Forget Password?',
-                      style: TextStyle(
-                        fontSize: 13,
+                      style: AppTextStyles.bodySmall.copyWith(
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFFC9A96E),
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _onLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFC9A96E),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30)),
-                    elevation: 0,
-                  ),
-                  child: const Text('Log in',
-                      style: TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w600)),
-                ),
+              const SizedBox(height: AppSizes.paddingXL),
+              // Uses theme's ElevatedButton style automatically
+              ElevatedButton(
+                onPressed: _onLogin,
+                child: const Text('Log in'),
               ),
               const SizedBox(height: 12),
               if (_errorMessage != null)
@@ -164,37 +139,32 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF0EE),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFFCDD2)),
+                    color: AppColors.errorBackground,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusMD),
+                    border: Border.all(color: AppColors.errorBorder),
                   ),
                   child: Center(
                     child: Text(_errorMessage!,
-                        style: const TextStyle(
-                            fontSize: 14, color: Color(0xFFE53935))),
+                        style: AppTextStyles.bodyRegular
+                            .copyWith(color: AppColors.error)),
                   ),
                 ),
               const SizedBox(height: 20),
               _buildDividerWithText('or continue with'),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSizes.paddingMD),
               _buildGoogleButton(),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text("Don't have an account? ",
-                      style:
-                          TextStyle(fontSize: 14, color: Color(0xFF8A8A8A))),
+                  Text("Don't have an account? ",
+                      style: AppTextStyles.bodyMuted),
                   GestureDetector(
                     onTap: () {
-                      Navigator.of(context).pushReplacementNamed('/signup');
+                      Navigator.of(context)
+                          .pushReplacementNamed(AppRoutes.signup);
                     },
-                    child: const Text('Sign up',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFC9A96E),
-                        )),
+                    child: Text('Sign up', style: AppTextStyles.linkText),
                   ),
                 ],
               ),
@@ -209,12 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildLabel(String text) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Text(text,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF2D2D2D),
-          )),
+      child: Text(text, style: AppTextStyles.label),
     );
   }
 
@@ -228,21 +193,21 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F5F0),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8E0D5), width: 1),
+        color: AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+        border: Border.all(color: AppColors.borderLight, width: 1),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
         obscureText: obscureText,
-        style: const TextStyle(fontSize: 15, color: Color(0xFF2D2D2D)),
+        style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle:
-              const TextStyle(fontSize: 15, color: Color(0xFFB5ADA3)),
+              const TextStyle(fontSize: 15, color: AppColors.textHint),
           prefixIcon: prefixIcon != null
-              ? Icon(prefixIcon, color: const Color(0xFF8A8A8A), size: 22)
+              ? Icon(prefixIcon, color: AppColors.textMuted, size: AppSizes.iconMD)
               : null,
           suffixIcon: suffixIcon,
           border: InputBorder.none,
@@ -257,15 +222,13 @@ class _LoginScreenState extends State<LoginScreen> {
     return Row(
       children: [
         const Expanded(
-            child: Divider(color: Color(0xFFD5CBBF), thickness: 1)),
+            child: Divider(color: AppColors.borderMedium, thickness: 1)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(text,
-              style:
-                  const TextStyle(fontSize: 13, color: Color(0xFF8A8A8A))),
+          child: Text(text, style: AppTextStyles.bodySmall),
         ),
         const Expanded(
-            child: Divider(color: Color(0xFFD5CBBF), thickness: 1)),
+            child: Divider(color: AppColors.borderMedium, thickness: 1)),
       ],
     );
   }
@@ -276,30 +239,25 @@ class _LoginScreenState extends State<LoginScreen> {
       height: 50,
       child: OutlinedButton(
         onPressed: () {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-                builder: (_) => const GoogleSignInLoadingScreen()),
-          );
+          Navigator.of(context).pushReplacementNamed(AppRoutes.googleSignIn);
         },
         style: OutlinedButton.styleFrom(
-          backgroundColor: const Color(0xFFF9F5F0),
-          side: const BorderSide(color: Color(0xFFE8E0D5)),
+          backgroundColor: AppColors.surfaceLight,
+          side: const BorderSide(color: AppColors.borderLight),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14)),
+              borderRadius: BorderRadius.circular(AppSizes.radiusLG)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset(
               'assets/images/image copy 9.png',
-              height: 24,
+              height: AppSizes.iconLG,
             ),
             const SizedBox(width: 10),
-            const Text('Google',
-                style: TextStyle(
-                  fontSize: 16,
+            Text('Google',
+                style: AppTextStyles.bodyLarge.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF2D2D2D),
                 )),
           ],
         ),

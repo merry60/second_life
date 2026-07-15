@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'widgets/buyer_bottom_nav.dart';
+import '../routes/app_routes.dart';
+import '../widgets/buyer_bottom_nav.dart';
 
 class BuyerHomeScreen extends StatelessWidget {
   const BuyerHomeScreen({Key? key}) : super(key: key);
@@ -113,7 +114,7 @@ class BuyerHomeScreen extends StatelessWidget {
               Expanded(
                 child: GestureDetector(
                   onTap: () {
-                    Navigator.of(context).pushReplacementNamed('/seller_inventory');
+                    Navigator.of(context).pushReplacementNamed(AppRoutes.sellerInventory);
                   },
                   child: Container(
                     color: Colors.transparent,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'widgets/custom_bottom_nav.dart';
-import 'widgets/report_block_dialog.dart';
+import '../widgets/custom_bottom_nav.dart';
+import '../widgets/report_block_dialog.dart';
 
 class CreateListingScreen extends StatefulWidget {
   const CreateListingScreen({Key? key}) : super(key: key);

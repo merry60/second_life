@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'home_screen.dart';
+import '../routes/app_routes.dart';
+import '../themes/app_theme.dart';
 
 class WelcomeBackScreen extends StatefulWidget {
   const WelcomeBackScreen({super.key});
@@ -22,7 +23,7 @@ class _WelcomeBackScreenState extends State<WelcomeBackScreen>
 
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed('/buyer_home');
+        Navigator.of(context).pushReplacementNamed(AppRoutes.buyerHome);
       }
     });
   }
