@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'login_screen.dart';
-import 'check_email_screen.dart';
+import '../routes/app_routes.dart';
+import '../themes/app_theme.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -13,9 +13,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
 
   void _onContinue() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const CheckEmailScreen()),
-    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.checkEmail);
   }
 
   @override
@@ -27,7 +25,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EBE1),
+      backgroundColor: AppColors.scaffoldWarm,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -143,10 +141,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     // Back to login
                     GestureDetector(
                       onTap: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                              builder: (_) => const LoginScreen()),
-                        );
+                        Navigator.of(context).pushReplacementNamed(AppRoutes.login);
                       },
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,

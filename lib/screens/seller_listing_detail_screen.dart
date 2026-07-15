@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'widgets/custom_bottom_nav.dart';
+import '../widgets/custom_bottom_nav.dart';
 
 class SellerListingDetailScreen extends StatelessWidget {
   const SellerListingDetailScreen({Key? key}) : super(key: key);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'welcome_back_screen.dart';
+import '../routes/app_routes.dart';
+import '../themes/app_theme.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({super.key});
@@ -23,7 +24,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   ];
 
   void _onContinue() {
-    Navigator.of(context).pushReplacementNamed('/welcome_back');
+    Navigator.of(context).pushReplacementNamed(AppRoutes.welcomeBack);
   }
 
   @override
