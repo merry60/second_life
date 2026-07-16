@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:second_life/screens/email_verification_screen.dart';
 
 import '../screens/splash_screen.dart';
 import '../screens/onboarding_screen.dart';
@@ -25,17 +26,18 @@ class AppRouter {
 
   /// Named-route table consumed by [MaterialApp.routes].
   static Map<String, WidgetBuilder> get routes => {
-        AppRoutes.splash: (_) => const SplashScreen(),
-        AppRoutes.onboarding: (_) => const OnboardingScreen(),
-        AppRoutes.login: (_) => const LoginScreen(),
-        AppRoutes.signup: (_) => const SignUpScreen(),
-        AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
-        AppRoutes.checkEmail: (_) => const CheckEmailScreen(),
-        AppRoutes.resetPassword: (_) => const ResetPasswordScreen(),
-        AppRoutes.googleSignIn: (_) => const GoogleSignInLoadingScreen(),
-        AppRoutes.profileSetup: (_) => const ProfileSetupScreen(),
-        AppRoutes.welcomeBack: (_) => const WelcomeBackScreen(),
-        AppRoutes.buyerHome: (_) => const BuyerHomeScreen(),
-        AppRoutes.sellerInventory: (_) => const SellerInventoryScreen(),
-      };
+    AppRoutes.splash: (_) => const SplashScreen(),
+    AppRoutes.onboarding: (_) => const OnboardingScreen(),
+    AppRoutes.login: (_) => const LoginScreen(),
+    AppRoutes.signup: (_) => const SignUpScreen(),
+    AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
+    AppRoutes.checkEmail: (_) => const CheckEmailScreen(),
+    AppRoutes.resetPassword: (_) => const ResetPasswordScreen(),
+    AppRoutes.googleSignIn: (_) => const GoogleSignInLoadingScreen(),
+    AppRoutes.profileSetup: (_) => const ProfileSetupScreen(),
+    AppRoutes.welcomeBack: (_) => const WelcomeBackScreen(),
+    AppRoutes.buyerHome: (_) => const BuyerHomeScreen(),
+    AppRoutes.sellerInventory: (_) => const SellerInventoryScreen(),
+    AppRoutes.emailVerification: (_) => const VerificationScreen(),
+  };
 }

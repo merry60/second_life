@@ -5,6 +5,7 @@ class AppRoutes {
 
   // ── Auth Flow ──
   static const String splash = '/splash';
+  static const String emailVerification = '/email_verification';
   static const String onboarding = '/onboarding';
   static const String signup = '/signup';
   static const String login = '/login';
