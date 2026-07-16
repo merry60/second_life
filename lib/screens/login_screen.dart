@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:second_life/auth/auth_services.dart';
 import '../routes/app_routes.dart';
 import '../themes/app_theme.dart';
 
@@ -14,10 +15,58 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = true;
+  bool _isLoading = false;
   String? _errorMessage;
+  final AuthService _authService = AuthService();
 
-  void _onLogin() {
-    Navigator.of(context).pushReplacementNamed(AppRoutes.welcomeBack);
+  Future<void> _onLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    // Reset error message on new attempt
+    setState(() => _errorMessage = null);
+
+    if (email.isEmpty || password.isEmpty) {
+      setState(() {
+        _errorMessage = 'Please fill in all fields';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // 1. Log them in
+      await _authService.loginWithEmail(email: email, password: password);
+
+      // 2. Check if they ever finished the Profile Setup screen
+      final isComplete = await _authService.isProfileComplete();
+
+      if (mounted) {
+        if (isComplete) {
+          // Go to the main Browse Feed
+          Navigator.of(context).pushReplacementNamed(AppRoutes.welcomeBack);
+        } else {
+          // Force them to complete their profile
+          Navigator.of(context).pushReplacementNamed(AppRoutes.profileSetup);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          // Update the variable so your red container shows the error!
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -38,9 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 36),
-              Center(
-                child: Image.asset('assets/images/logo.png', width: 130),
-              ),
+              Center(child: Image.asset('assets/images/logo.png', width: 130)),
               const SizedBox(height: AppSizes.paddingXXL),
               Align(
                 alignment: Alignment.centerLeft,
@@ -52,10 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 6),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Log in continue',
-                  style: AppTextStyles.bodyMuted,
-                ),
+                child: Text('Log in continue', style: AppTextStyles.bodyMuted),
               ),
               const SizedBox(height: AppSizes.paddingXXL),
               _buildLabel('Email Address'),
@@ -101,21 +145,28 @@ class _LoginScreenState extends State<LoginScreen> {
                               setState(() => _rememberMe = val ?? false),
                           activeColor: AppColors.primary,
                           shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppSizes.radiusXS),
+                            borderRadius: BorderRadius.circular(
+                              AppSizes.radiusXS,
+                            ),
                           ),
                           side: const BorderSide(
-                              color: AppColors.borderMedium, width: 1.5),
+                            color: AppColors.borderMedium,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                       const SizedBox(width: AppSizes.paddingSM),
-                      Text('Remember me', style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSubtle)),
+                      Text(
+                        'Remember me',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSubtle,
+                        ),
+                      ),
                     ],
                   ),
                   GestureDetector(
                     onTap: () {
-                      Navigator.of(context)
-                          .pushNamed(AppRoutes.forgotPassword);
+                      Navigator.of(context).pushNamed(AppRoutes.forgotPassword);
                     },
                     child: Text(
                       'Forget Password?',
@@ -128,10 +179,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
               const SizedBox(height: AppSizes.paddingXL),
-              // Uses theme's ElevatedButton style automatically
-              ElevatedButton(
-                onPressed: _onLogin,
-                child: const Text('Log in'),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _onLogin,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text('Log in'),
+                ),
               ),
               const SizedBox(height: 12),
               if (_errorMessage != null)
@@ -144,9 +207,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     border: Border.all(color: AppColors.errorBorder),
                   ),
                   child: Center(
-                    child: Text(_errorMessage!,
-                        style: AppTextStyles.bodyRegular
-                            .copyWith(color: AppColors.error)),
+                    child: Text(
+                      _errorMessage!,
+                      style: AppTextStyles.bodyRegular.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
                   ),
                 ),
               const SizedBox(height: 20),
@@ -157,12 +223,15 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text("Don't have an account? ",
-                      style: AppTextStyles.bodyMuted),
+                  Text(
+                    "Don't have an account? ",
+                    style: AppTextStyles.bodyMuted,
+                  ),
                   GestureDetector(
                     onTap: () {
-                      Navigator.of(context)
-                          .pushReplacementNamed(AppRoutes.signup);
+                      Navigator.of(
+                        context,
+                      ).pushReplacementNamed(AppRoutes.signup);
                     },
                     child: Text('Sign up', style: AppTextStyles.linkText),
                   ),
@@ -204,15 +273,20 @@ class _LoginScreenState extends State<LoginScreen> {
         style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle:
-              const TextStyle(fontSize: 15, color: AppColors.textHint),
+          hintStyle: const TextStyle(fontSize: 15, color: AppColors.textHint),
           prefixIcon: prefixIcon != null
-              ? Icon(prefixIcon, color: AppColors.textMuted, size: AppSizes.iconMD)
+              ? Icon(
+                  prefixIcon,
+                  color: AppColors.textMuted,
+                  size: AppSizes.iconMD,
+                )
               : null,
           suffixIcon: suffixIcon,
           border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -222,13 +296,15 @@ class _LoginScreenState extends State<LoginScreen> {
     return Row(
       children: [
         const Expanded(
-            child: Divider(color: AppColors.borderMedium, thickness: 1)),
+          child: Divider(color: AppColors.borderMedium, thickness: 1),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(text, style: AppTextStyles.bodySmall),
         ),
         const Expanded(
-            child: Divider(color: AppColors.borderMedium, thickness: 1)),
+          child: Divider(color: AppColors.borderMedium, thickness: 1),
+        ),
       ],
     );
   }
@@ -245,7 +321,8 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: AppColors.surfaceLight,
           side: const BorderSide(color: AppColors.borderLight),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppSizes.radiusLG)),
+            borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -255,10 +332,12 @@ class _LoginScreenState extends State<LoginScreen> {
               height: AppSizes.iconLG,
             ),
             const SizedBox(width: 10),
-            Text('Google',
-                style: AppTextStyles.bodyLarge.copyWith(
-                  fontWeight: FontWeight.w600,
-                )),
+            Text(
+              'Google',
+              style: AppTextStyles.bodyLarge.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),

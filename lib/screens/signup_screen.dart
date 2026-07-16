@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:second_life/auth/auth_services.dart';
 import '../routes/app_routes.dart';
 import '../themes/app_theme.dart';
 
@@ -13,6 +14,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  // Initialize the auth service and a loading state
+  final AuthService _authService = AuthService();
+  bool _isLoading = false;
+
   bool _obscurePassword = true;
   String? _emailError;
   int _passwordStrength = 0; // 0-4
@@ -67,10 +73,68 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
-  void _onSignUp() {
-    // TODO: Implement sign up logic
-    // Navigate to profile setup on success
-    Navigator.of(context).pushNamed(AppRoutes.profileSetup);
+  // --- UPDATED SIGN UP LOGIC ---
+  // --- STRICT SIGN UP LOGIC ---
+  Future<void> _onSignUp() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    // 1. Hard Stop: Check for empty fields
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in all fields before continuing.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return; // THIS STOPS THE NAVIGATION
+    }
+
+    // 2. Start Loading
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // 3. Talk to Supabase
+      await _authService.signUpWithEmail(
+        email: email,
+        password: password,
+        name: name,
+      );
+
+      // 4. Success Navigation
+      // 4. Success Navigation (Routing to Verification)
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Code sent to your email!')),
+        );
+
+        // Pass both email and name to the next screen!
+        Navigator.of(context).pushReplacementNamed(
+          AppRoutes
+              .emailVerification, // Make sure to add this to your app_routes.dart
+          arguments: {'email': email, 'name': name},
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 5),
+            content: Text(e.toString()),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -94,12 +158,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 24),
 
               // Logo
-              Center(
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 130,
-                ),
-              ),
+              Center(child: Image.asset('assets/images/logo.png', width: 130)),
               const SizedBox(height: AppSizes.paddingXL),
 
               // Title
@@ -119,7 +178,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _nameController,
-                hintText: 'Username',
+                hintText: 'e.g. Ahmed Ali', // Updated Hint Text
                 prefixIcon: Icons.person_outline,
               ),
               const SizedBox(height: 20),
@@ -139,8 +198,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _emailError!,
-                    style: AppTextStyles.bodySmall
-                        .copyWith(color: AppColors.error),
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
               ],
@@ -151,7 +211,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: AppSizes.paddingSM),
               _buildTextField(
                 controller: _passwordController,
-                hintText: '••••••',
+                hintText: 'Add capitals, numbers & symbols',
                 prefixIcon: null,
                 obscureText: _obscurePassword,
                 suffixIcon: IconButton(
@@ -178,14 +238,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     return Expanded(
                       child: Container(
                         height: 3,
-                        margin: EdgeInsets.only(
-                            right: index < 3 ? 6 : 0),
+                        margin: EdgeInsets.only(right: index < 3 ? 6 : 0),
                         decoration: BoxDecoration(
                           color: index < _passwordStrength
                               ? _strengthColor()
                               : AppColors.borderMedium,
-                          borderRadius:
-                              BorderRadius.circular(2),
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     );
@@ -205,10 +263,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ],
               const SizedBox(height: AppSizes.paddingXL),
 
-              // Sign Up button — inherits theme styling
-              ElevatedButton(
-                onPressed: _onSignUp,
-                child: const Text('Sign Up'),
+              // Sign Up button
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _isLoading
+                      ? null
+                      : _onSignUp, // Disable while loading
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text('Sign Up'),
+                ),
               ),
               const SizedBox(height: AppSizes.paddingMD),
 
@@ -222,8 +295,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   GestureDetector(
                     onTap: () {
-                      Navigator.of(context)
-                          .pushReplacementNamed(AppRoutes.login);
+                      Navigator.of(
+                        context,
+                      ).pushReplacementNamed(AppRoutes.login);
                     },
                     child: Text('Log in', style: AppTextStyles.linkText),
                   ),
@@ -273,10 +347,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
         style: const TextStyle(fontSize: 15, color: AppColors.textSecondary),
         decoration: InputDecoration(
           hintText: hintText,
-          hintStyle:
-              const TextStyle(fontSize: 15, color: AppColors.textHint),
+          hintStyle: const TextStyle(fontSize: 15, color: AppColors.textHint),
           prefixIcon: prefixIcon != null
-              ? Icon(prefixIcon, color: AppColors.textMuted, size: AppSizes.iconMD)
+              ? Icon(
+                  prefixIcon,
+                  color: AppColors.textMuted,
+                  size: AppSizes.iconMD,
+                )
               : null,
           suffixIcon: suffixIcon,
           border: InputBorder.none,
@@ -312,8 +389,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       height: 50,
       child: OutlinedButton(
         onPressed: () {
-          Navigator.of(context)
-              .pushReplacementNamed(AppRoutes.googleSignIn);
+          // TODO: Implement Google Sign In logic later
         },
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surfaceLight,
@@ -330,10 +406,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
               height: AppSizes.iconLG,
             ),
             const SizedBox(width: 10),
-            Text('Google',
-                style: AppTextStyles.bodyLarge.copyWith(
-                  fontWeight: FontWeight.w600,
-                )),
+            Text(
+              'Google',
+              style: AppTextStyles.bodyLarge.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),
