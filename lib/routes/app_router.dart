@@ -7,6 +7,7 @@ import '../screens/login_screen.dart';
 import '../screens/signup_screen.dart';
 import '../screens/forgot_password_screen.dart';
 import '../screens/check_email_screen.dart';
+import '../screens/verify_otp_screen.dart';
 import '../screens/reset_password_screen.dart';
 import '../screens/google_signin_loading_screen.dart';
 import '../screens/profile_setup_screen.dart';
@@ -25,19 +26,41 @@ class AppRouter {
   static const String initialRoute = AppRoutes.splash;
 
   /// Named-route table consumed by [MaterialApp.routes].
+  /// Routes that DON'T need arguments go here.
   static Map<String, WidgetBuilder> get routes => {
-    AppRoutes.splash: (_) => const SplashScreen(),
-    AppRoutes.onboarding: (_) => const OnboardingScreen(),
-    AppRoutes.login: (_) => const LoginScreen(),
-    AppRoutes.signup: (_) => const SignUpScreen(),
-    AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
-    AppRoutes.checkEmail: (_) => const CheckEmailScreen(),
-    AppRoutes.resetPassword: (_) => const ResetPasswordScreen(),
-    AppRoutes.googleSignIn: (_) => const GoogleSignInLoadingScreen(),
-    AppRoutes.profileSetup: (_) => const ProfileSetupScreen(),
-    AppRoutes.welcomeBack: (_) => const WelcomeBackScreen(),
-    AppRoutes.buyerHome: (_) => const BuyerHomeScreen(),
-    AppRoutes.sellerInventory: (_) => const SellerInventoryScreen(),
-    AppRoutes.emailVerification: (_) => const VerificationScreen(),
-  };
+        AppRoutes.splash: (_) => const SplashScreen(),
+        AppRoutes.onboarding: (_) => const OnboardingScreen(),
+        AppRoutes.login: (_) => const LoginScreen(),
+        AppRoutes.signup: (_) => const SignUpScreen(),
+        AppRoutes.forgotPassword: (_) => const ForgotPasswordScreen(),
+        AppRoutes.resetPassword: (_) => const ResetPasswordScreen(),
+        AppRoutes.googleSignIn: (_) => const GoogleSignInLoadingScreen(),
+        AppRoutes.profileSetup: (_) => const ProfileSetupScreen(),
+        AppRoutes.welcomeBack: (_) => const WelcomeBackScreen(),
+        AppRoutes.buyerHome: (_) => const BuyerHomeScreen(),
+        AppRoutes.sellerInventory: (_) => const SellerInventoryScreen(),
+        AppRoutes.emailVerification: (_) => const VerificationScreen(),
+      };
+
+  /// Handles routes that require arguments (e.g., email for OTP).
+  /// Pass this to [MaterialApp.onGenerateRoute].
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case AppRoutes.checkEmail:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const CheckEmailScreen(),
+        );
+
+      case AppRoutes.verifyOtp:
+        final email = settings.arguments as String? ?? '';
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => VerifyOtpScreen(email: email),
+        );
+
+      default:
+        return null; // Falls back to the `routes` map
+    }
+  }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../routes/app_routes.dart';
+import '../services/auth_service.dart';
 import '../themes/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -21,10 +21,11 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
     )..repeat();
 
-    // Navigate to onboarding after 3 seconds
+    // After the splash animation, route based on auth state
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+        final route = AuthService.getInitialRoute();
+        Navigator.of(context).pushReplacementNamed(route);
       }
     });
   }
@@ -38,7 +39,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EBE1),
+      backgroundColor: AppColors.scaffoldWarm,
       body: SafeArea(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -2,60 +2,61 @@ import 'package:flutter/material.dart';
 import '../routes/app_routes.dart';
 import '../themes/app_theme.dart';
 
+/// Confirmation screen shown after the user requests a password reset.
+/// Receives the email as a route argument and provides navigation
+/// to either the OTP screen or back to login.
 class CheckEmailScreen extends StatelessWidget {
   const CheckEmailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Retrieve the email passed from ForgotPasswordScreen
+    final email = ModalRoute.of(context)?.settings.arguments as String? ?? '';
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldWarm,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28.0),
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingXL),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Spacer(flex: 2),
 
-              // Paper airplane illustration
+              // Send icon illustration
               SizedBox(
                 width: 140,
                 height: 140,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Sparkles (using simple icons/containers)
                     Positioned(
                       top: 10,
                       right: 15,
                       child: Icon(Icons.star_border_rounded,
-                          color: const Color(0xFFC9A96E).withOpacity(0.5),
+                          color: AppColors.primary.withValues(alpha: 0.5),
                           size: 20),
                     ),
                     Positioned(
                       bottom: 40,
                       left: 10,
                       child: Icon(Icons.star_border_rounded,
-                          color: const Color(0xFFC9A96E).withOpacity(0.5),
+                          color: AppColors.primary.withValues(alpha: 0.5),
                           size: 16),
                     ),
-                    
-                    // Main circle with airplane
                     Container(
                       width: 100,
                       height: 100,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0xFFEDE5DA),
+                        color: AppColors.highlightBeige,
                       ),
                       child: const Icon(
                         Icons.send_rounded,
                         size: 50,
-                        color: Color(0xFFC9A96E),
+                        color: AppColors.primary,
                       ),
                     ),
-
-                    // Checkmark badge
                     Positioned(
                       bottom: 15,
                       right: 15,
@@ -63,10 +64,10 @@ class CheckEmailScreen extends StatelessWidget {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1A1A),
+                          color: AppColors.textPrimary,
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: const Color(0xFFF3EBE1), width: 3),
+                              color: AppColors.scaffoldWarm, width: 3),
                         ),
                         child: const Icon(
                           Icons.check,
@@ -81,30 +82,43 @@ class CheckEmailScreen extends StatelessWidget {
               const SizedBox(height: 30),
 
               // Title
-              const Text(
+              Text(
                 'Check your email',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A1A1A),
-                  fontFamily: 'serif',
-                ),
+                style: AppTextStyles.heading1.copyWith(fontFamily: 'serif'),
               ),
               const SizedBox(height: 16),
 
               // Subtitle
-              const Text(
-                'If this email is registered,\nyou will recieve a reset link\nshortly.',
+              Text(
+                'We have sent a 6-digit verification\ncode to your email address.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Color(0xFF2D2D2D),
-                  height: 1.5,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: AppTextStyles.bodyLarge.copyWith(height: 1.5),
               ),
+              if (email.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  email,
+                  style: AppTextStyles.label.copyWith(color: AppColors.primary),
+                ),
+              ],
 
               const Spacer(flex: 3),
+
+              // Enter Code button → go to OTP screen
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pushReplacementNamed(
+                      AppRoutes.verifyOtp,
+                      arguments: email,
+                    );
+                  },
+                  child: const Text('Enter Code'),
+                ),
+              ),
+              const SizedBox(height: 12),
 
               // Back to login button
               SizedBox(
@@ -117,30 +131,18 @@ class CheckEmailScreen extends StatelessWidget {
                       (route) => false,
                     );
                   },
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFE8E0D5), width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text(
-                    'Back to login',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFC9A96E),
-                    ),
-                  ),
+                  child: const Text('Back to login'),
                 ),
               ),
               const SizedBox(height: 20),
 
               // Security info box
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEBE3D9),
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.highlightWarm,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusLG),
                 ),
                 child: Row(
                   children: [
@@ -149,22 +151,21 @@ class CheckEmailScreen extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(
-                            color: const Color(0xFFC9A96E), width: 1.5),
+                        border:
+                            Border.all(color: AppColors.primary, width: 1.5),
                       ),
                       child: const Icon(
                         Icons.verified_user_outlined,
-                        color: Color(0xFFC9A96E),
+                        color: AppColors.primary,
                         size: 20,
                       ),
                     ),
                     const SizedBox(width: 16),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        "For security reason,we don't confirm\nwhether an account exist with this email.",
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF2D2D2D),
+                        "For security reasons, we don't confirm\nwhether an account exists with this email.",
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
                           height: 1.4,
                         ),
                       ),

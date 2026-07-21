@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../routes/app_routes.dart';
 import '../themes/app_theme.dart';
 
@@ -11,9 +13,40 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _emailController = TextEditingController();
+  bool _isLoading = false;
+  String? _errorMessage;
 
-  void _onContinue() {
-    Navigator.of(context).pushReplacementNamed(AppRoutes.checkEmail);
+  Future<void> _onContinue() async {
+    final email = _emailController.text.trim();
+
+    if (email.isEmpty) {
+      setState(() => _errorMessage = 'Please enter your email address');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Send OTP to the user's email via Supabase
+      await Supabase.instance.client.auth.resetPasswordForEmail(email);
+
+      if (!mounted) return;
+
+      // Navigate to check-email screen, passing the email as argument
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.checkEmail,
+        arguments: email,
+      );
+    } on AuthException catch (e) {
+      setState(() => _errorMessage = e.message);
+    } catch (e) {
+      setState(() => _errorMessage = 'Something went wrong. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -38,7 +71,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back,
-                        color: Color(0xFF2D2D2D), size: 24),
+                        color: AppColors.textSecondary, size: 24),
                   ),
                 ),
               ),
@@ -46,27 +79,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
               // Title
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
+                padding: const EdgeInsets.symmetric(horizontal: AppSizes.paddingXL),
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'Forget Password?',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1A1A),
+                      style: AppTextStyles.heading1.copyWith(
                         fontFamily: 'serif',
+                        fontSize: 26,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      "No worries Enter your email address and we'll send you a link to reset your password.",
+                    Text(
+                      "No worries! Enter your email address and we'll send you a code to reset your password.",
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF8A8A8A),
-                        height: 1.5,
-                      ),
+                      style: AppTextStyles.bodyMuted.copyWith(height: 1.5),
                     ),
                     const SizedBox(height: 36),
 
@@ -78,62 +105,72 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(height: 36),
 
                     // Email field
-                    const Align(
+                    Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Email Address',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF2D2D2D),
-                        ),
-                      ),
+                      child: Text('Email Address', style: AppTextStyles.label),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF9F5F0),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                            color: const Color(0xFFE8E0D5), width: 1),
+                        color: AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+                        border:
+                            Border.all(color: AppColors.borderLight, width: 1),
                       ),
                       child: TextField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(
-                            fontSize: 15, color: Color(0xFF2D2D2D)),
+                            fontSize: 15, color: AppColors.textSecondary),
                         decoration: const InputDecoration(
                           hintText: 'xyz@gmail.com',
-                          hintStyle: TextStyle(
-                              fontSize: 15, color: Color(0xFFB5ADA3)),
+                          hintStyle:
+                              TextStyle(fontSize: 15, color: AppColors.textHint),
                           prefixIcon: Icon(Icons.mail_outline,
-                              color: Color(0xFF8A8A8A), size: 22),
+                              color: AppColors.textMuted, size: AppSizes.iconMD),
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.symmetric(
                               horizontal: 16, vertical: 14),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 12),
+
+                    // Error message
+                    if (_errorMessage != null)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.errorBackground,
+                          borderRadius:
+                              BorderRadius.circular(AppSizes.radiusMD),
+                          border: Border.all(color: AppColors.errorBorder),
+                        ),
+                        child: Center(
+                          child: Text(_errorMessage!,
+                              style: AppTextStyles.bodyRegular
+                                  .copyWith(color: AppColors.error)),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
 
                     // Continue button
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: _onContinue,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFC9A96E),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30)),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Continue',
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w600),
-                        ),
+                        onPressed: _isLoading ? null : _onContinue,
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Continue'),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -141,22 +178,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     // Back to login
                     GestureDetector(
                       onTap: () {
-                        Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+                        Navigator.of(context)
+                            .pushReplacementNamed(AppRoutes.login);
                       },
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.arrow_back,
-                              size: 16, color: Color(0xFFC9A96E)),
-                          SizedBox(width: 6),
-                          Text(
-                            'Back to login',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFFC9A96E),
-                            ),
-                          ),
+                          const Icon(Icons.arrow_back,
+                              size: 16, color: AppColors.primary),
+                          const SizedBox(width: 6),
+                          Text('Back to login', style: AppTextStyles.linkText),
                         ],
                       ),
                     ),
