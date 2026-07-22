@@ -4,6 +4,7 @@ class AppRoutes {
   AppRoutes._(); // Prevent instantiation
 
   // ── Auth Flow ──
+  static const String authGate = '/auth_gate';
   static const String splash = '/splash';
   static const String emailVerification = '/email_verification';
   static const String onboarding = '/onboarding';

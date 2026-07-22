@@ -1,4 +1,6 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthService {
   final _supabase = Supabase.instance.client;
@@ -96,6 +98,42 @@ class AuthService {
       await _supabase.auth.signOut();
     } catch (e) {
       throw Exception('Failed to log out: $e');
+    }
+  }
+
+  Future<AuthResponse?> signInWithGoogle() async {
+    try {
+      if (kIsWeb) {
+        // --- WEB FLOW ---
+        await _supabase.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: 'http://localhost:59987',
+        );
+        return null;
+      } else {
+        // --- NATIVE MOBILE FLOW (Android/iOS) ---
+        final googleUser = await GoogleSignIn.instance.authenticate();
+
+        // 🚨 YEH NULL CHECK LAZMI HAI: Agar user popup cancel kar de
+        if (googleUser == null) {
+          throw Exception('Google Sign-In was cancelled.');
+        }
+
+        final googleAuth = await googleUser.authentication;
+        final idToken = googleAuth.idToken;
+
+        if (idToken == null) {
+          throw Exception('No ID Token found from Google Sign-In.');
+        }
+
+        return await _supabase.auth.signInWithIdToken(
+          provider: OAuthProvider.google,
+          idToken: idToken,
+        );
+      }
+    } catch (e) {
+      // General catch for any type of error
+      throw Exception('Google Sign-In failed: $e');
     }
   }
 }
