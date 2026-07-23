@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/custom_bottom_nav.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
@@ -13,11 +15,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     'All Orders',
     'Payment Received',
     'Shipped',
-    'Delivered'
+    'Delivered',
   ];
+
+  final _supabase = Supabase.instance.client;
 
   @override
   Widget build(BuildContext context) {
+    final currentUserId = _supabase.auth.currentUser?.id;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -70,83 +76,106 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               const SizedBox(height: 24),
               _buildTabs(),
               const SizedBox(height: 20),
-              
-              // Orders
-              _buildOrderCard(
-                image: 'assets/images/image copy 2.png',
-                title: 'Vintage 90s Oversized Trench',
-                orderNumber: '#SL-8842',
-                date: 'Oct 24, 2023',
-                price: '\$145.00',
-                buyerName: 'Elena S.',
-                statusTitle: 'Payment Received',
-                statusSub: 'Ship by tomorrow',
-                isDelivered: false,
+
+              // LIVE SUPABASE ORDERS STREAM
+              // LIVE SUPABASE ORDERS FETCHING
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: currentUserId != null
+                    ? _supabase
+                          .from('orders')
+                          .select()
+                          .eq('seller_id', currentUserId)
+                          .order('created_at', ascending: false)
+                    : Future.value([]),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(20.0),
+                        child: CircularProgressIndicator(color: Colors.black),
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 30),
+                        child: Text(
+                          'No orders found.',
+                          style: TextStyle(color: Colors.grey, fontSize: 15),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final allOrders = snapshot.data ?? [];
+
+                  // Tab Filtering Logic
+                  final filteredOrders = allOrders.where((order) {
+                    if (_selectedTabIndex == 0) return true; // All Orders
+                    final status = order['status'] ?? '';
+                    return status == _tabs[_selectedTabIndex];
+                  }).toList();
+
+                  if (filteredOrders.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 40.0),
+                        child: Text(
+                          _selectedTabIndex == 0
+                              ? 'No orders received yet.'
+                              : 'No orders in ${_tabs[_selectedTabIndex]} status.',
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: filteredOrders.length,
+                    itemBuilder: (context, index) {
+                      final order = filteredOrders[index];
+                      final dateRaw = DateTime.tryParse(
+                        order['created_at'].toString(),
+                      );
+                      final dateStr = dateRaw != null
+                          ? "${dateRaw.day}/${dateRaw.month}/${dateRaw.year}"
+                          : "Recent";
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16.0),
+                        child: _buildOrderCard(
+                          image: order['listing_image'] ?? '',
+                          title: order['listing_title'] ?? 'Unknown Item',
+                          orderNumber: order['order_number'] ?? '#0000',
+                          date: dateStr,
+                          price: '\$${order['price']}',
+                          buyerName: order['buyer_name'] ?? 'Unknown Buyer',
+                          statusTitle: order['status'] ?? 'Pending',
+                          statusSub: order['is_delivered'] == true
+                              ? 'Payout processed'
+                              : 'Track shipment',
+                          isDelivered: order['is_delivered'] ?? false,
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-              const SizedBox(height: 16),
-              _buildOrderCard(
-                image: 'assets/images/image copy 3.png',
-                title: 'Artisan Leather Boots',
-                orderNumber: '#SL-8839',
-                date: 'Oct 22, 2023',
-                price: '\$210.00',
-                buyerName: 'Marcus K.',
-                statusTitle: 'Shipped',
-                statusSub: 'Track: #FDX99201',
-                isDelivered: false,
-              ),
-              const SizedBox(height: 16),
-              _buildOrderCard(
-                image: 'assets/images/image copy 4.png',
-                title: 'Botanical Silk Scarf',
-                orderNumber: '#SL-8812',
-                date: 'Oct 18, 2023',
-                price: '\$65.00',
-                buyerName: 'Sarah J.',
-                statusTitle: 'Delivered',
-                statusSub: 'Payout processed',
-                isDelivered: true,
-              ),
-              const SizedBox(height: 16),
-              _buildOrderCard(
-                image: 'assets/images/image copy 5.png',
-                title: 'Minimalist Structured Bag',
-                orderNumber: '#SL-8805',
-                date: 'Oct 15, 2023',
-                price: '\$320.00',
-                buyerName: 'David W.',
-                statusTitle: 'Shipped',
-                statusSub: 'Track: #UPS00142',
-                isDelivered: false,
-              ),
+
               const SizedBox(height: 24),
-              
-              // Load More Button
-              Center(
-                child: OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    side: const BorderSide(color: Color(0xFFE8E0D5)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    'Load Older Orders',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(),
+      // YAHAN AAPKI ASLI BOTTOM NAV AAGAYI HAI, ACTIVE INDEX 3 KE SATH
+      bottomNavigationBar: const CustomBottomNav(activeIndex: 3),
     );
   }
 
@@ -288,18 +317,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.asset(
-                  image,
-                  width: 60,
-                  height: 60,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    width: 60,
-                    height: 60,
-                    color: Colors.grey[200],
-                    child: const Icon(Icons.image_not_supported, color: Colors.grey),
-                  ),
-                ),
+                child: image.isNotEmpty && image.startsWith('http')
+                    ? Image.network(
+                        image,
+                        width: 60,
+                        height: 60,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _fallbackImage(),
+                      )
+                    : _fallbackImage(),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -312,6 +339,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         fontSize: 14,
                         color: Colors.black87,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -347,7 +376,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     radius: 16,
                     backgroundColor: Colors.grey[300],
                     child: Text(
-                      buyerName[0],
+                      buyerName.isNotEmpty ? buyerName[0].toUpperCase() : '?',
                       style: const TextStyle(color: Colors.white, fontSize: 14),
                     ),
                   ),
@@ -357,10 +386,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     children: [
                       const Text(
                         'Buyer',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.black54,
-                        ),
+                        style: TextStyle(fontSize: 11, color: Colors.black54),
                       ),
                       Text(
                         buyerName,
@@ -379,19 +405,30 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 children: [
                   if (isDelivered)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE8F5E9),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.check_circle_outline, color: Colors.green, size: 12),
-                          const SizedBox(width: 4),
-                          const Text(
+                        children: const [
+                          Icon(
+                            Icons.check_circle_outline,
+                            color: Colors.green,
+                            size: 12,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
                             'Delivered',
-                            style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w500),
+                            style: TextStyle(
+                              color: Colors.green,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ],
                       ),
@@ -407,10 +444,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   const SizedBox(height: 4),
                   Text(
                     statusSub,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ],
               ),
@@ -421,47 +455,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     );
   }
 
-  Widget _buildBottomNav() {
+  Widget _fallbackImage() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFF0F0F0))),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(Icons.home_outlined, 'Home', false),
-              _buildNavItem(Icons.list_alt, 'Listings', false),
-              _buildNavItem(Icons.shopping_bag, 'Orders', true),
-              _buildNavItem(Icons.person_outline, 'Profile', false),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, bool isSelected) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          color: isSelected ? Colors.black : Colors.black54,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            color: isSelected ? Colors.black : Colors.black54,
-          ),
-        ),
-      ],
+      width: 60,
+      height: 60,
+      color: Colors.grey[200],
+      child: const Icon(Icons.image_not_supported, color: Colors.grey),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:second_life/auth/auth_services.dart';
 import '../routes/app_routes.dart';
@@ -314,9 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
       width: double.infinity,
       height: 50,
       child: OutlinedButton(
-        onPressed: () {
-          Navigator.of(context).pushReplacementNamed(AppRoutes.googleSignIn);
-        },
+        onPressed: _isLoading ? null : _handleGoogleSignIn,
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surfaceLight,
           side: const BorderSide(color: AppColors.borderLight),
@@ -342,5 +341,37 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+  }
+
+  // Google Click Event Handler Function
+  Future<void> _handleGoogleSignIn() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Just call the sign in method. DO NOT navigate here.
+      // Riverpod will detect the success and handle navigation globally.
+      await _authService.signInWithGoogle();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_errorMessage ?? 'Google Sign-In failed'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 }

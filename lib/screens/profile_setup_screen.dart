@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:second_life/auth/auth_services.dart';
 import '../routes/app_routes.dart';
 
@@ -11,14 +14,16 @@ class ProfileSetupScreen extends StatefulWidget {
 
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _nameController = TextEditingController();
-  final _bioController = TextEditingController(); // Added Bio controller
+  final _bioController = TextEditingController();
   final AuthService _authService = AuthService();
 
-  String? _selectedCity; // Start null to force selection
+  String? _selectedCity;
   bool _isLoading = false;
-  int _currentStep = 1; // 0=Account(done), 1=Profile(active), 2=Complete
+  int _currentStep = 1;
 
-  // Cities matching SRS exactly
+  // New State Variable for Image
+  File? _imageFile;
+
   final List<String> _cities = [
     'Karachi',
     'Lahore',
@@ -34,7 +39,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Pre-fill the name from previous screen
     final args =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
     if (args != null && args['name'] != null && _nameController.text.isEmpty) {
@@ -42,8 +46,29 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
   }
 
+  // --- IMAGE PICKER LOGIC ---
+  Future<void> _pickImage() async {
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70, // Compresses the image to save bandwidth
+      );
+
+      if (pickedFile != null) {
+        setState(() {
+          _imageFile = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to pick image from gallery.')),
+      );
+    }
+  }
+
+  // --- SUBMIT LOGIC ---
   Future<void> _onContinue() async {
-    // Validation: City is strictly required by SRS
     if (_selectedCity == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select your city to continue.')),
@@ -56,17 +81,39 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     });
 
     try {
-      // Assuming avatarUrl is null for now until image upload is implemented
+      String? avatarUrl;
+
+      // 1. Agar user ne image select ki hai, toh pehle Supabase Storage par upload karein
+      if (_imageFile != null) {
+        final userId = Supabase.instance.client.auth.currentUser!.id;
+        final fileExtension = _imageFile!.path.split('.').last;
+        final storagePath = '$userId/profile.$fileExtension';
+
+        // Upload to 'avatars' bucket (Upsert will overwrite if profile pic already exists)
+        await Supabase.instance.client.storage
+            .from('avatars')
+            .upload(
+              storagePath,
+              _imageFile!,
+              fileOptions: const FileOptions(upsert: true),
+            );
+
+        // Upload ke baad public URL get karein
+        avatarUrl = Supabase.instance.client.storage
+            .from('avatars')
+            .getPublicUrl(storagePath);
+      }
+
+      // 2. Database mein profile data update karein (including image URL)
       await _authService.updateProfile(
+        name: _nameController.text.trim(),
         city: _selectedCity!,
         bio: _bioController.text.isNotEmpty ? _bioController.text.trim() : null,
+        avatarUrl: avatarUrl,
       );
 
       if (mounted) {
-        // Navigation on success. Assuming AppRoutes.home represents the Browse Feed
-        Navigator.of(context).pushReplacementNamed(
-          AppRoutes.welcomeBack,
-        ); // Update target route as needed
+        Navigator.of(context).pushReplacementNamed(AppRoutes.welcomeBack);
       }
     } catch (e) {
       if (mounted) {
@@ -101,7 +148,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              // Back button (Optional: might want to remove if they MUST complete this)
               Padding(
                 padding: const EdgeInsets.only(left: 12, top: 8),
                 child: Align(
@@ -117,7 +163,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ),
               ),
 
-              // Title
               const Text(
                 'Profile Setup',
                 style: TextStyle(
@@ -134,7 +179,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
               const SizedBox(height: 28),
 
-              // Step indicator
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 50),
                 child: Row(
@@ -150,49 +194,62 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
               const SizedBox(height: 32),
 
-              // Profile photo
-              Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFE0D8CE),
-                      border: Border.all(
-                        color: const Color(0xFFD5CBBF),
-                        width: 2,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 60,
-                      color: Color(0xFF2D2D2D),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 2,
-                    right: 2,
-                    child: Container(
-                      width: 36,
-                      height: 36,
+              // --- UPDATED PROFILE PHOTO WIDGET ---
+              GestureDetector(
+                onTap: _pickImage,
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    Container(
+                      width: 120,
+                      height: 120,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white,
+                        color: const Color(0xFFE0D8CE),
                         border: Border.all(
-                          color: const Color(0xFFC9A96E),
-                          width: 1.5,
+                          color: const Color(0xFFD5CBBF),
+                          width: 2,
+                        ),
+                        // Display picked image if available
+                        image: _imageFile != null
+                            ? DecorationImage(
+                                image: FileImage(_imageFile!),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      // Only show the person icon if no image is selected
+                      child: _imageFile == null
+                          ? const Icon(
+                              Icons.person,
+                              size: 60,
+                              color: Color(0xFF2D2D2D),
+                            )
+                          : null,
+                    ),
+                    Positioned(
+                      bottom: 2,
+                      right: 2,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                            color: const Color(0xFFC9A96E),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt,
+                          size: 18,
+                          color: Color(0xFF2D2D2D),
                         ),
                       ),
-                      child: const Icon(
-                        Icons.camera_alt,
-                        size: 18,
-                        color: Color(0xFF2D2D2D),
-                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
               const Text(
@@ -205,12 +262,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Help others recognize you', // Fixed typo
+                'Help others recognize you',
                 style: TextStyle(fontSize: 13, color: Color(0xFF8A8A8A)),
               ),
               const SizedBox(height: 28),
 
-              // Full Name field
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28),
                 child: Column(
@@ -236,7 +292,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       ),
                       child: TextField(
                         controller: _nameController,
-                        readOnly: true, // Prevents editing the pre-filled name
+                        readOnly: true,
                         style: const TextStyle(
                           fontSize: 15,
                           color: Color(0xFF2D2D2D),
@@ -258,7 +314,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // City field (Required)
                     Row(
                       children: const [
                         Text(
@@ -335,7 +390,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Bio Field (Optional)
                     const Text(
                       'Bio (Optional)',
                       style: TextStyle(
@@ -356,7 +410,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       ),
                       child: TextField(
                         controller: _bioController,
-                        maxLength: 150, // Enforced by SRS
+                        maxLength: 150,
                         maxLines: 3,
                         style: const TextStyle(
                           fontSize: 15,
@@ -378,7 +432,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ),
                     const SizedBox(height: 32),
 
-                    // Continue button
                     SizedBox(
                       width: double.infinity,
                       height: 52,
@@ -412,7 +465,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Footer text
                     const Center(
                       child: Text(
                         'You need to complete your profile\nto access the app.',
@@ -479,7 +531,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       padding: const EdgeInsets.only(bottom: 20),
       child: SizedBox(
         width: 40,
-        child: Divider(color: const Color(0xFFD5CBBF), thickness: 1.5),
+        child: const Divider(color: Color(0xFFD5CBBF), thickness: 1.5),
       ),
     );
   }
