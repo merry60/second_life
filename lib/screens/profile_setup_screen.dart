@@ -106,6 +106,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
       // 2. Database mein profile data update karein (including image URL)
       await _authService.updateProfile(
+        name: _nameController.text.trim(),
         city: _selectedCity!,
         bio: _bioController.text.isNotEmpty ? _bioController.text.trim() : null,
         avatarUrl: avatarUrl,

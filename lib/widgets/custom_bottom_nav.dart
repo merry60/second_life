@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:second_life/routes/app_routes.dart';
 
 class CustomBottomNav extends StatelessWidget {
   final int activeIndex;
@@ -8,36 +8,63 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFEAEAEA), width: 1),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFEAEAEA), width: 1)),
       ),
       child: SafeArea(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             _buildNavItem(
-              assetPath: 'assets/logos/Link (3).svg',
+              icon: Icons.person_outline,
+              label: 'Profile',
               isActive: activeIndex == 0,
-              onTap: () {},
+              onTap: () {
+                if (activeIndex != 0) {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.sellerProfileScreen,
+                  ); // Apne route ka naam check kar lein
+                }
+              },
             ),
             _buildNavItem(
-              assetPath: 'assets/logos/Link.svg',
+              icon: Icons.home_outlined,
+              label: 'Home',
               isActive: activeIndex == 1,
-              onTap: () {},
+              onTap: () {
+                if (activeIndex != 1) {
+                  Navigator.pushReplacementNamed(context, '/seller_inventory');
+                }
+              },
             ),
             _buildNavItem(
-              assetPath: 'assets/logos/Link (1).svg',
+              icon: Icons.list_alt,
+              label: 'Listings',
               isActive: activeIndex == 2,
-              onTap: () {},
+              onTap: () {
+                if (activeIndex != 2) {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.createListing,
+                  );
+                }
+              },
             ),
             _buildNavItem(
-              assetPath: 'assets/logos/Link (2).svg',
+              icon: Icons.shopping_bag_outlined,
+              label: 'Orders',
               isActive: activeIndex == 3,
-              onTap: () {},
+              onTap: () {
+                if (activeIndex != 3) {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    AppRoutes.orderHistory,
+                  ); // Apne route ka naam check kar lein
+                }
+              },
             ),
           ],
         ),
@@ -46,28 +73,40 @@ class CustomBottomNav extends StatelessWidget {
   }
 
   Widget _buildNavItem({
-    required String assetPath,
+    required IconData icon,
+    required String label,
     required bool isActive,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: isActive
             ? BoxDecoration(
                 color: Colors.black,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(24),
               )
-            : const BoxDecoration(
-                color: Colors.transparent,
+            : const BoxDecoration(color: Colors.transparent),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: isActive ? Colors.white : Colors.black54,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                color: isActive ? Colors.white : Colors.black54,
               ),
-        child: SvgPicture.asset(
-          assetPath,
-          height: 40,
-          colorFilter: isActive
-              ? const ColorFilter.mode(Colors.white, BlendMode.srcIn)
-              : null,
+            ),
+          ],
         ),
       ),
     );

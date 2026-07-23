@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:second_life/screens/auth_gate.dart';
+import 'package:second_life/screens/create_listing_screen.dart';
 import 'package:second_life/screens/email_verification_screen.dart';
+import 'package:second_life/screens/order_history_screen.dart';
+import 'package:second_life/screens/seller_profile_screen.dart';
 
 import '../screens/splash_screen.dart';
 import '../screens/onboarding_screen.dart';
@@ -29,6 +32,8 @@ class AppRouter {
   /// Named-route table consumed by [MaterialApp.routes].
   /// Routes that DON'T need arguments go here.
   static Map<String, WidgetBuilder> get routes => {
+    AppRoutes.sellerProfileScreen: (_) => const SellerProfileScreen(),
+    AppRoutes.createListing: (_) => const CreateListingScreen(),
     AppRoutes.authGate: (_) => const AuthGate(),
     AppRoutes.splash: (_) => const SplashScreen(),
     AppRoutes.onboarding: (_) => const OnboardingScreen(),
@@ -42,6 +47,7 @@ class AppRouter {
     AppRoutes.buyerHome: (_) => const BuyerHomeScreen(),
     AppRoutes.sellerInventory: (_) => const SellerInventoryScreen(),
     AppRoutes.emailVerification: (_) => const VerificationScreen(),
+    AppRoutes.orderHistory: (_) => const OrderHistoryScreen(),
   };
 
   /// Handles routes that require arguments (e.g., email for OTP).

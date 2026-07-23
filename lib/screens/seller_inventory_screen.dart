@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
-import '../widgets/custom_bottom_nav.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/custom_bottom_nav.dart'; // Path verify kar lein
 
 class SellerInventoryScreen extends StatefulWidget {
-  const SellerInventoryScreen({Key? key}) : super(key: key);
+  const SellerInventoryScreen({super.key});
 
   @override
-  _SellerInventoryScreenState createState() => _SellerInventoryScreenState();
+  State<SellerInventoryScreen> createState() => _SellerInventoryScreenState();
 }
 
 class _SellerInventoryScreenState extends State<SellerInventoryScreen> {
-  int _selectedTabIndex = 0;
+  int _selectedTab = 0; // 0: Active, 1: Sold, 2: Drafts
+  final _supabase = Supabase.instance.client;
 
   @override
   Widget build(BuildContext context) {
+    final currentUserId = _supabase.auth.currentUser?.id;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F6F0),
+      backgroundColor: const Color(0xFFFAF8F5),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -26,11 +30,10 @@ class _SellerInventoryScreenState extends State<SellerInventoryScreen> {
           'Pre-loved, Re-lived',
           style: TextStyle(
             color: Colors.black,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
         ),
-        centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none, color: Colors.black),
@@ -38,320 +41,270 @@ class _SellerInventoryScreenState extends State<SellerInventoryScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Your Inventory',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Text(
+                      'Your Inventory',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Managing 18 items across all\nstates.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black54,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Managing items across all\nstates.',
+                      style: TextStyle(fontSize: 13, color: Colors.black54),
+                    ),
+                  ],
+                ),
+                ElevatedButton.icon(
+                  onPressed: () =>
+                      Navigator.pushNamed(context, '/create_listing'),
+                  icon: const Icon(Icons.add, size: 16, color: Colors.white),
+                  label: const Text(
+                    'New\nListing',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white,
+                      height: 1.1,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                   ),
                 ),
-                Container(
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: const [
-                      Icon(Icons.add, color: Colors.white, size: 18),
-                      SizedBox(width: 8),
-                      Text(
-                        'New\nListing',
-                        style: TextStyle(
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // TABS (Active, Sold, Drafts)
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: currentUserId != null
+                  ? _supabase
+                        .from('listings')
+                        .select()
+                        .eq('seller_id', currentUserId)
+                  : Future.value([]),
+              builder: (context, snapshot) {
+                final allListings = snapshot.data ?? [];
+
+                final activeCount = allListings
+                    .where(
+                      (i) => i['status'] == 'active' || i['status'] == null,
+                    )
+                    .length;
+                final soldCount = allListings
+                    .where((i) => i['status'] == 'sold')
+                    .length;
+                final draftCount = allListings
+                    .where((i) => i['status'] == 'draft')
+                    .length;
+
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        _buildTabItem('Active', activeCount, 0),
+                        const SizedBox(width: 20),
+                        _buildTabItem('Sold', soldCount, 1),
+                        const SizedBox(width: 20),
+                        _buildTabItem('Drafts', draftCount, 2),
+                      ],
+                    ),
+                    const Divider(height: 24, color: Colors.black12),
+                  ],
+                );
+              },
+            ),
+
+            // LISTINGS CONTENT
+            Expanded(
+              child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: currentUserId != null
+                    ? _supabase
+                          .from('listings')
+                          .select()
+                          .eq('seller_id', currentUserId)
+                          .order('created_at', ascending: false)
+                    : Future.value([]),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: Colors.black),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return const Center(
+                      child: Text(
+                        'Error loading inventory.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    );
+                  }
+
+                  final allItems = snapshot.data ?? [];
+
+                  // Tab filtering
+                  final filteredItems = allItems.where((item) {
+                    final status = item['status'] ?? 'active';
+                    if (_selectedTab == 0) return status == 'active';
+                    if (_selectedTab == 1) return status == 'sold';
+                    if (_selectedTab == 2) return status == 'draft';
+                    return true;
+                  }).toList();
+
+                  // EMPTY STATES
+                  if (filteredItems.isEmpty) {
+                    String emptyText = 'No active listings yet.';
+                    if (_selectedTab == 1) emptyText = 'No sold items yet.';
+                    if (_selectedTab == 2) emptyText = 'No draft listings.';
+
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            emptyText,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          if (_selectedTab == 0) ...[
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Click "+ New Listing" to add one.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    itemCount: filteredItems.length,
+                    itemBuilder: (context, index) {
+                      final item = filteredItems[index];
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
                           color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey[200]!),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child:
+                                  item['image_url'] != null &&
+                                      item['image_url'].toString().isNotEmpty
+                                  ? Image.network(
+                                      item['image_url'],
+                                      width: 60,
+                                      height: 60,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Container(
+                                      width: 60,
+                                      height: 60,
+                                      color: Colors.grey[200],
+                                      child: const Icon(Icons.image),
+                                    ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item['title'] ?? 'Untitled',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '\$${item['price'] ?? '0'}',
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-          
-          // Tabs
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Row(
-              children: [
-                _buildTab('Active', '4', 0),
-                const SizedBox(width: 32),
-                _buildTab('Sold', '12', 1),
-                const SizedBox(width: 32),
-                _buildTab('Drafts', '2', 2),
-              ],
-            ),
-          ),
-          const Divider(color: Color(0xFFE5E5E5), height: 1, thickness: 1),
-          
-          // Grid
-          Expanded(
-            child: GridView.count(
-              padding: const EdgeInsets.all(20),
-              crossAxisCount: 2,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 0.65,
-              children: [
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 18.png',
-                  category: 'VINTAGE',
-                  title: '90s Oversized...',
-                  price: '\$85.00',
-                  size: 'Size L',
-                  isFavorite: true,
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 19.png',
-                  category: 'STREETWEAR',
-                  title: 'Classic Leather...',
-                  price: '\$120.00',
-                  size: 'Size 10',
-                  isFavorite: false,
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 20.png',
-                  title: 'Silk Floral Midi...',
-                  price: '\$64.00',
-                  size: 'Size M',
-                  isFavorite: false,
-                ),
-                _buildSkeletonCard(),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF8B6B42), // Brown color matching screenshot
-        onPressed: () {},
+        backgroundColor: const Color(0xFF8B6B42),
+        onPressed: () => Navigator.pushNamed(context, '/create_listing'),
         child: const Icon(Icons.add, color: Colors.white, size: 30),
       ),
-      bottomNavigationBar: const CustomBottomNav(),
+      bottomNavigationBar: const CustomBottomNav(activeIndex: 1),
     );
   }
 
-  Widget _buildTab(String label, String count, int index) {
-    bool isSelected = _selectedTabIndex == index;
+  Widget _buildTabItem(String label, int count, int index) {
+    final isActive = _selectedTab == index;
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedTabIndex = index;
-        });
-      },
-      child: Column(
+      onTap: () => setState(() => _selectedTab = index),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? Colors.black : Colors.black54,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.black : Colors.grey[300],
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  count,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : Colors.black54,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+              color: isActive ? Colors.black : Colors.black45,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(width: 6),
           Container(
-            height: 2,
-            width: 70, // Fixed width for underline to match design roughly
-            color: isSelected ? Colors.black : Colors.transparent,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProductCard({
-    required String imagePath,
-    String? category,
-    required String title,
-    required String price,
-    required String size,
-    required bool isFavorite,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Image Section
-          Expanded(
-            flex: 3,
-            child: Stack(
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                    image: DecorationImage(
-                      image: AssetImage(imagePath),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isFavorite ? Icons.favorite : Icons.favorite_border,
-                      size: 16,
-                      color: Colors.black,
-                    ),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: isActive ? Colors.black : Colors.grey[300],
+              shape: BoxShape.circle,
             ),
-          ),
-          // Details Section
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  if (category != null)
-                    Text(
-                      category,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.normal,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.normal,
-                      color: Colors.black,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        price,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.normal,
-                          color: Colors.black,
-                        ),
-                      ),
-                      Text(
-                        size,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.normal,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSkeletonCard() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 3,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Container(height: 10, width: 40, color: Colors.grey[200]),
-                  Container(height: 12, width: double.infinity, color: Colors.grey[200]),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(height: 12, width: 40, color: Colors.grey[200]),
-                      Container(height: 12, width: 30, color: Colors.grey[200]),
-                    ],
-                  ),
-                ],
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 11,
+                color: isActive ? Colors.white : Colors.black87,
               ),
             ),
           ),

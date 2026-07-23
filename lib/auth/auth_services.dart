@@ -22,24 +22,28 @@ class AuthService {
   }
 
   // --- UPDATE PROFILE FLOW ---
+  // --- UPDATE PROFILE FLOW ---
   Future<void> updateProfile({
     required String city,
     String? bio, // Optional
-    String? avatarUrl, // Optional
+    String? avatarUrl,
+    required String name, // Optional
   }) async {
     try {
       final user = _supabase.auth.currentUser;
       if (user == null) throw Exception('No user logged in');
 
-      await _supabase
-          .from('profiles')
-          .update({
-            'city': city,
-            if (bio != null) 'bio': bio,
-            if (avatarUrl != null) 'avatar_url': avatarUrl,
-            'profile_complete': true,
-          })
-          .eq('id', user.id);
+      // 🚀 Yahan .update() ki jagah .upsert() use kiya hai
+      // aur 'id': user.id pass karna lazmi hai!
+      await _supabase.from('profiles').upsert({
+        'id': user
+            .id, // Yeh add karna zaroori tha taake DB ko pata chalay kiski row banani hai
+        'city': city,
+        if (bio != null) 'bio': bio,
+        if (avatarUrl != null) 'avatar_url': avatarUrl,
+        'profile_complete': true,
+        'name': name,
+      });
     } catch (e) {
       throw Exception('Failed to update profile: $e');
     }
