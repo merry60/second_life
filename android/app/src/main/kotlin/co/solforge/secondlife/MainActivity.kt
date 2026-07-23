@@ -1,4 +1,4 @@
-package com.example.second_life
+package co.solforge.secondlife
 
 import io.flutter.embedding.android.FlutterActivity
 
