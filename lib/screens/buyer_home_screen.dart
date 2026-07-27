@@ -1,10 +1,94 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../routes/app_routes.dart';
-import '../widgets/buyer_bottom_nav.dart';
+import '../services/listing_service.dart';
+import '../services/saved_items_service.dart';
+import '../widgets/perspective_switch.dart';
 
-class BuyerHomeScreen extends StatelessWidget {
-  const BuyerHomeScreen({Key? key}) : super(key: key);
+class BuyerHomeScreen extends StatefulWidget {
+  const BuyerHomeScreen({super.key});
+
+  @override
+  State<BuyerHomeScreen> createState() => _BuyerHomeScreenState();
+}
+
+class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
+  int _selectedFilterIndex = 0;
+  final List<String> _filters = ['All', 'Tops', 'Bottoms', 'Shoes', 'Accessories'];
+
+  final ListingService _listingService = ListingService();
+  final SavedItemsService _savedService = SavedItemsService();
+  List<Map<String, dynamic>> _listings = [];
+  Set<String> _savedIds = {};
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAll();
+  }
+
+  Future<void> _loadAll() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final selectedCategory = _filters[_selectedFilterIndex];
+      final results = await Future.wait([
+        _listingService.fetchListings(category: selectedCategory),
+        _savedService.fetchSavedListingIds(),
+      ]);
+      setState(() {
+        _listings = results[0] as List<Map<String, dynamic>>;
+        _savedIds = results[1] as Set<String>;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _toggleSave(String listingId) async {
+    try {
+      final nowSaved = await _savedService.toggleSave(listingId);
+      setState(() {
+        if (nowSaved) {
+          _savedIds.add(listingId);
+        } else {
+          _savedIds.remove(listingId);
+        }
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              nowSaved ? 'Saved to your collection' : 'Removed from saved',
+              style: GoogleFonts.dmSans(),
+            ),
+            backgroundColor: Colors.black87,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update', style: GoogleFonts.dmSans()),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,17 +102,18 @@ class BuyerHomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
-              _buildPerspectiveSwitch(context),
-              const SizedBox(height: 32),
+              const PerspectiveSwitch(activePerspective: AppPerspective.buyer),
+              const SizedBox(height: 24),
+              _buildFilterChips(),
+              const SizedBox(height: 24),
               _buildCuratedHeader(),
               const SizedBox(height: 16),
-              _buildProductGrid(),
+              _buildContent(),
               const SizedBox(height: 32),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: const BuyerBottomNav(activeIndex: 0),
     );
   }
 
@@ -58,94 +143,38 @@ class BuyerHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPerspectiveSwitch(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          'SWITCH PERSPECTIVE',
-          style: GoogleFonts.dmSans(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.5,
-            color: Colors.grey[600],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          width: 280, // Bounded width to match proportions
-          height: 56,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF0F0F0),
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 18),
-                      const SizedBox(width: 8),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Buyer',
-                            style: GoogleFonts.dmSans(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500, height: 1.1),
-                          ),
-                          Text(
-                            'Mode',
-                            style: GoogleFonts.dmSans(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500, height: 1.1),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+  Widget _buildFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: List.generate(_filters.length, (index) {
+          final isSelected = _selectedFilterIndex == index;
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedFilterIndex = index;
+              });
+              _loadAll();
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.black : const Color(0xFFF0F0F0),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Text(
+                _filters[index],
+                style: GoogleFonts.dmSans(
+                  color: isSelected ? Colors.white : Colors.black87,
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).pushReplacementNamed(AppRoutes.sellerInventory);
-                  },
-                  child: Container(
-                    color: Colors.transparent,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.storefront_outlined, color: Colors.grey[600], size: 18),
-                        const SizedBox(width: 8),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Seller',
-                              style: GoogleFonts.dmSans(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w500, height: 1.1),
-                            ),
-                            Text(
-                              'Mode',
-                              style: GoogleFonts.dmSans(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w500, height: 1.1),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          );
+        }),
+      ),
     );
   }
 
@@ -178,7 +207,13 @@ class BuyerHomeScreen extends StatelessWidget {
           ),
         ),
         InkWell(
-          onTap: () {},
+          onTap: () {
+            final category = _filters[_selectedFilterIndex];
+            Navigator.of(context).pushNamed(
+              AppRoutes.buyerViewAll,
+              arguments: category,
+            );
+          },
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4.0),
             child: Text(
@@ -198,39 +233,83 @@ class BuyerHomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProductGrid() {
-    final products = [
-      {
-        'image': 'assets/images/image copy 18.png',
-        'title': 'Vintage Heritage Trench',
-        'price': '\$320',
-        'size': 'Size M',
-        'tag': 'RARE',
-        'tagColor': Colors.black,
-        'tagTextColor': Colors.white,
-      },
-      {
-        'image': 'assets/images/image copy 19.png',
-        'title': 'Artisan Leather Boots',
-        'price': '\$215',
-        'size': 'Size 42',
-      },
-      {
-        'image': 'assets/images/image copy 20.png',
-        'title': 'Pure Wool Oversized Knit',
-        'price': '\$95',
-        'size': 'Size S',
-      },
-      {
-        'image': 'assets/images/image copy 14.png',
-        'title': 'Sustainable Gold Hoops',
-        'price': '\$55',
-        'size': 'OS',
-        'tag': 'PREMIUM',
-        'tagColor': const Color(0xFF8D6E63), // Brown/Gold color
-        'tagTextColor': Colors.white,
-      },
-    ];
+  Widget _buildContent() {
+    if (_isLoading) {
+      return const SizedBox(
+        height: 300,
+        child: Center(
+          child: CircularProgressIndicator(color: Colors.black),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return SizedBox(
+        height: 300,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.black38),
+              const SizedBox(height: 16),
+              Text(
+                'Something went wrong',
+                style: GoogleFonts.dmSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _errorMessage!,
+                style: GoogleFonts.dmSans(fontSize: 13, color: Colors.black54),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _loadAll,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text('Retry', style: GoogleFonts.dmSans(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_listings.isEmpty) {
+      return SizedBox(
+        height: 300,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.storefront_outlined, size: 48, color: Colors.black38),
+              const SizedBox(height: 16),
+              Text(
+                'No listings found',
+                style: GoogleFonts.dmSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _selectedFilterIndex == 0
+                    ? 'Check back later for new items!'
+                    : 'Try a different category',
+                style: GoogleFonts.dmSans(fontSize: 13, color: Colors.black54),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
@@ -239,32 +318,32 @@ class BuyerHomeScreen extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 16,
         mainAxisSpacing: 24,
-        childAspectRatio: 0.65, // Adjusted to prevent aggressive cropping
+        childAspectRatio: 0.65,
       ),
-      itemCount: products.length,
+      itemCount: _listings.length,
       itemBuilder: (context, index) {
-        final product = products[index];
+        final listing = _listings[index];
+        final listingId = listing['id'] as String;
+        final isSaved = _savedIds.contains(listingId);
         return _buildProductCard(
-          imageUrl: product['image'] as String,
-          title: product['title'] as String,
-          price: product['price'] as String,
-          size: product['size'] as String,
-          tag: product['tag'] as String?,
-          tagColor: product['tagColor'] as Color?,
-          tagTextColor: product['tagTextColor'] as Color?,
+          imageUrl: listing['image_url'] as String?,
+          title: listing['title'] as String? ?? 'Untitled',
+          price: '\$${listing['price'] ?? 0}',
+          size: listing['size'] as String? ?? '',
+          isSaved: isSaved,
+          onToggleSave: () => _toggleSave(listingId),
         );
       },
     );
   }
 
   Widget _buildProductCard({
-    required String imageUrl,
+    required String? imageUrl,
     required String title,
     required String price,
     required String size,
-    String? tag,
-    Color? tagColor,
-    Color? tagTextColor,
+    required bool isSaved,
+    required VoidCallback onToggleSave,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,45 +354,61 @@ class BuyerHomeScreen extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  image: DecorationImage(
-                    image: AssetImage(imageUrl),
-                    fit: BoxFit.cover,
-                  ),
+                  color: const Color(0xFFF5F5F5),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: imageUrl != null && imageUrl.isNotEmpty
+                      ? Image.network(
+                          imageUrl,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Center(
+                              child: CircularProgressIndicator(
+                                value: loadingProgress.expectedTotalBytes != null
+                                    ? loadingProgress.cumulativeBytesLoaded /
+                                        loadingProgress.expectedTotalBytes!
+                                    : null,
+                                strokeWidth: 2,
+                                color: Colors.black26,
+                              ),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Center(
+                              child: Icon(Icons.image_not_supported_outlined,
+                                  size: 32, color: Colors.black26),
+                            );
+                          },
+                        )
+                      : const Center(
+                          child: Icon(Icons.image_outlined,
+                              size: 32, color: Colors.black26),
+                        ),
                 ),
               ),
               Positioned(
                 top: 8,
                 right: 8,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
+                child: GestureDetector(
+                  onTap: onToggleSave,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isSaved ? Icons.favorite : Icons.favorite_border,
+                      size: 16,
+                      color: isSaved ? Colors.red : Colors.black,
+                    ),
                   ),
-                  child: const Icon(Icons.favorite_border, size: 16, color: Colors.black),
                 ),
               ),
-              if (tag != null)
-                Positioned(
-                  bottom: 8,
-                  left: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: tagColor ?? Colors.black,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      tag,
-                      style: GoogleFonts.dmSans(
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                        color: tagTextColor ?? Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -341,13 +436,14 @@ class BuyerHomeScreen extends StatelessWidget {
                 color: Colors.black,
               ),
             ),
-            Text(
-              size,
-              style: GoogleFonts.dmSans(
-                fontSize: 12,
-                color: Colors.grey[600],
+            if (size.isNotEmpty)
+              Text(
+                'Size $size',
+                style: GoogleFonts.dmSans(
+                  fontSize: 12,
+                  color: Colors.grey[600],
+                ),
               ),
-            ),
           ],
         ),
       ],

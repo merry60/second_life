@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../routes/app_routes.dart';
-import '../themes/app_theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});

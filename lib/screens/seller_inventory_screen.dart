@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/custom_bottom_nav.dart';
+import '../widgets/perspective_switch.dart';
 
 class SellerInventoryScreen extends StatefulWidget {
   const SellerInventoryScreen({Key? key}) : super(key: key);
@@ -40,6 +41,11 @@ class _SellerInventoryScreenState extends State<SellerInventoryScreen> {
       ),
       body: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: PerspectiveSwitch(activePerspective: AppPerspective.seller),
+          ),
+          const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
             child: Row(

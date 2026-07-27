@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+
+
 class BuyerMessagesScreen extends StatefulWidget {
   const BuyerMessagesScreen({super.key});
 
@@ -155,7 +157,6 @@ class _BuyerMessagesScreenState extends State<BuyerMessagesScreen> {
         elevation: 4,
         child: const Icon(Icons.edit_square, color: Colors.white),
       ),
-      bottomNavigationBar: _buildBottomNav(),
     );
   }
 
@@ -286,60 +287,5 @@ class _BuyerMessagesScreenState extends State<BuyerMessagesScreen> {
     );
   }
 
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFEAEAEA), width: 1),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
-              _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search'),
-              _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Saved'),
-              _buildNavItem(3, Icons.chat_bubble_outline, Icons.chat_bubble, 'Chats', isActive: true),
-              _buildNavItem(4, Icons.person_outline, Icons.person, 'Profile'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
-  Widget _buildNavItem(int index, IconData outlineIcon, IconData filledIcon, String label, {bool isActive = false}) {
-    return Container(
-      padding: isActive
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
-          : const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFFAEFE1) : Colors.transparent, // Peach background for active item
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isActive ? filledIcon : outlineIcon,
-            color: Colors.black, // Active and inactive icons are both black/dark grey
-            size: 24,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-              color: Colors.black,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

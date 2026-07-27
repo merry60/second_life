@@ -21,7 +21,13 @@ class AppRoutes {
 
   // ── Buyer ──
   static const String buyerHome = '/buyer_home';
+  static const String buyerSearch = '/buyer_search';
+  static const String buyerSaved = '/buyer_saved';
+  static const String buyerChats = '/buyer_chats';
+  static const String buyerProfile = '/buyer_profile';
+  static const String buyerViewAll = '/buyer_view_all';
 
   // ── Seller ──
   static const String sellerInventory = '/seller_inventory';
 }
+

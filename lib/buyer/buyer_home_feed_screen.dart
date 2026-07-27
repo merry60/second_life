@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/listing_service.dart';
 
 class BuyerHomeFeedScreen extends StatefulWidget {
   const BuyerHomeFeedScreen({super.key});
@@ -10,6 +11,38 @@ class BuyerHomeFeedScreen extends StatefulWidget {
 class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
   int _selectedFilterIndex = 0;
   final List<String> _filters = ['All', 'Tops', 'Bottoms', 'Shoes', 'Accessories'];
+
+  final ListingService _listingService = ListingService();
+  List<Map<String, dynamic>> _listings = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadListings();
+  }
+
+  Future<void> _loadListings() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final selectedCategory = _filters[_selectedFilterIndex];
+      final data = await _listingService.fetchListings(category: selectedCategory);
+      setState(() {
+        _listings = data;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +94,7 @@ class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
                       setState(() {
                         _selectedFilterIndex = index;
                       });
+                      _loadListings();
                     },
                     child: Container(
                       margin: const EdgeInsets.only(right: 12),
@@ -84,62 +118,110 @@ class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
             ),
           ),
           
-          // Grid
+          // Content
           Expanded(
-            child: GridView.count(
-              crossAxisCount: 2,
-              padding: const EdgeInsets.all(16),
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 16,
-              childAspectRatio: 0.6,
-              children: [
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 20.png', // Fallback or accurate image
-                  title: 'Vintage Denim',
-                  price: '€25',
-                  size: 'M',
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 17.png',
-                  title: 'Classic...',
-                  price: '€45',
-                  size: '42',
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 18.png',
-                  title: 'Silk Minimalist...',
-                  price: '€38',
-                  size: 'S',
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 19.png',
-                  title: 'Designer...',
-                  price: '€15',
-                  size: 'ONE',
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 15.png',
-                  title: 'Wool Tailored...',
-                  price: '€52',
-                  size: 'L',
-                ),
-                _buildProductCard(
-                  imagePath: 'assets/images/image copy 10.png',
-                  title: 'Canvas &...',
-                  price: '€30',
-                  size: 'ONE',
-                ),
-              ],
-            ),
+            child: _buildContent(),
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNav(),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.black),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.black38),
+              const SizedBox(height: 16),
+              Text(
+                'Something went wrong',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _errorMessage!,
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _loadListings,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_listings.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.storefront_outlined, size: 48, color: Colors.black38),
+            const SizedBox(height: 16),
+            Text(
+              'No listings found',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _selectedFilterIndex == 0
+                  ? 'Check back later for new items!'
+                  : 'Try a different category',
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 16,
+        childAspectRatio: 0.6,
+      ),
+      itemCount: _listings.length,
+      itemBuilder: (context, index) {
+        final listing = _listings[index];
+        return _buildProductCard(
+          imageUrl: listing['image_url'] as String?,
+          title: listing['title'] as String? ?? 'Untitled',
+          price: '€${listing['price'] ?? 0}',
+          size: listing['size'] as String? ?? '',
+        );
+      },
     );
   }
 
   Widget _buildProductCard({
-    required String imagePath,
+    required String? imageUrl,
     required String title,
     required String price,
     required String size,
@@ -166,10 +248,40 @@ class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
                 Container(
                   decoration: BoxDecoration(
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                    image: DecorationImage(
-                      image: AssetImage(imagePath),
-                      fit: BoxFit.cover,
-                    ),
+                    color: const Color(0xFFF5F5F5),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                    child: imageUrl != null && imageUrl.isNotEmpty
+                        ? Image.network(
+                            imageUrl,
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Center(
+                                child: CircularProgressIndicator(
+                                  value: loadingProgress.expectedTotalBytes != null
+                                      ? loadingProgress.cumulativeBytesLoaded /
+                                          loadingProgress.expectedTotalBytes!
+                                      : null,
+                                  strokeWidth: 2,
+                                  color: Colors.black26,
+                                ),
+                              );
+                            },
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Center(
+                                child: Icon(Icons.image_not_supported_outlined,
+                                    size: 32, color: Colors.black26),
+                              );
+                            },
+                          )
+                        : const Center(
+                            child: Icon(Icons.image_outlined,
+                                size: 32, color: Colors.black26),
+                          ),
                   ),
                 ),
                 Positioned(
@@ -178,7 +290,7 @@ class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.favorite_border, size: 16, color: Colors.black),
@@ -208,22 +320,24 @@ class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0F0F0),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        size,
-                        style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                    if (size.isNotEmpty) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F0F0),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          size,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -243,60 +357,4 @@ class _BuyerHomeFeedScreenState extends State<BuyerHomeFeedScreen> {
     );
   }
 
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFEAEAEA), width: 1),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home', isActive: true),
-              _buildNavItem(1, Icons.search_outlined, Icons.search, 'Search'),
-              _buildNavItem(2, Icons.favorite_border, Icons.favorite, 'Saved'),
-              _buildNavItem(3, Icons.chat_bubble_outline, Icons.chat_bubble, 'Chats'),
-              _buildNavItem(4, Icons.person_outline, Icons.person, 'Profile'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(int index, IconData outlineIcon, IconData filledIcon, String label, {bool isActive = false}) {
-    return Container(
-      padding: isActive
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
-          : const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: isActive ? const Color(0xFFFAEFE1) : Colors.transparent, // Peach background for active item
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isActive ? filledIcon : outlineIcon,
-            color: Colors.black, // Active and inactive icons are both black/dark grey
-            size: 24,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-              color: Colors.black,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

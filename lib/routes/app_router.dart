@@ -12,8 +12,9 @@ import '../screens/reset_password_screen.dart';
 import '../screens/google_signin_loading_screen.dart';
 import '../screens/profile_setup_screen.dart';
 import '../screens/welcome_back_screen.dart';
-import '../screens/buyer_home_screen.dart';
+import '../screens/buyer_shell_screen.dart';
 import '../screens/seller_inventory_screen.dart';
+import '../screens/buyer_view_all_screen.dart';
 
 import 'app_routes.dart';
 
@@ -37,10 +38,11 @@ class AppRouter {
         AppRoutes.googleSignIn: (_) => const GoogleSignInLoadingScreen(),
         AppRoutes.profileSetup: (_) => const ProfileSetupScreen(),
         AppRoutes.welcomeBack: (_) => const WelcomeBackScreen(),
-        AppRoutes.buyerHome: (_) => const BuyerHomeScreen(),
+        AppRoutes.buyerHome: (_) => const BuyerShellScreen(),
         AppRoutes.sellerInventory: (_) => const SellerInventoryScreen(),
         AppRoutes.emailVerification: (_) => const VerificationScreen(),
       };
+
 
   /// Handles routes that require arguments (e.g., email for OTP).
   /// Pass this to [MaterialApp.onGenerateRoute].
@@ -57,6 +59,13 @@ class AppRouter {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => VerifyOtpScreen(email: email),
+        );
+
+      case AppRoutes.buyerViewAll:
+        final category = settings.arguments as String? ?? 'All';
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => BuyerViewAllScreen(category: category),
         );
 
       default:
